@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- AskWise project ----
+# JetBrains IDE settings
+.idea/
+# Runtime data: vector index, audio files
+data/
+# Frontend dependencies
+node_modules/
