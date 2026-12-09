@@ -495,7 +495,7 @@ from langchain_deepseek import ChatDeepSeek
 llm = ChatDeepSeek(
     model="deepseek-flash",
     api_key=settings.deepseek_api_key,
-    timeout=30,
+    request_timeout=30,
     max_retries=1,
     extra_body={"thinking": {"type": "disabled"}},
 )
