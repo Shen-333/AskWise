@@ -24,7 +24,7 @@
 | 测试 | `pytest`、`pytest-asyncio`、`httpx` | 测试使用模拟模型，不需要密钥 |
 | 配置 | `python-dotenv` | 密钥只放在后端 `.env` |
 
-依赖管理：安装完成后把全部直接和间接依赖写入锁文件，之后只用锁文件安装环境。
+依赖管理：项目使用 uv 管理依赖。依赖声明在仓库根目录的 `pyproject.toml`，锁文件为同目录下的 `uv.lock`，两者都提交到仓库。添加依赖使用 `uv add 库名`，在新环境中安装使用 `uv sync`。运行命令时使用项目虚拟环境里的解释器，即 `.venv` 目录下的 `python`，不要使用系统里其他的 Python。
 
 ## 2. 目录结构
 
@@ -33,8 +33,9 @@
 ├── README.md
 ├── .env.example
 ├── .gitignore
+├── pyproject.toml                 # 依赖声明
+├── uv.lock                       # 依赖锁文件
 ├── backend/
-│   ├── requirements.lock.txt
 │   ├── alembic.ini                # 数据库迁移配置
 │   ├── alembic/                   # 业务表的迁移脚本
 │   ├── app/
@@ -581,7 +582,7 @@ writer({"event": "msg_delta", "message_id": "...", "text": "…"})
 
 模拟模型的做法：继承 LangChain 的聊天模型基类，按预设脚本返回内容，可以指定在某一次调用时超时或返回错误格式。
 
-持续集成在每次提交时启动一个 PostgreSQL 服务，安装锁文件中的依赖并运行全部测试，不需要任何密钥。
+持续集成在每次提交时启动一个 PostgreSQL 服务，执行 `uv sync` 安装锁文件中的依赖并运行全部测试，不需要任何密钥。
 
 ## 16. 前端设计
 
