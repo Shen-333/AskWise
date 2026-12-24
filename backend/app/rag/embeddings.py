@@ -1,16 +1,16 @@
 """课程入库和检索共用的百炼向量接口。"""
 
-from itertools import batched
 import logging
-from time import perf_counter
+from itertools import batched
 from math import isfinite
-
+from time import perf_counter
 
 logger = logging.getLogger(__name__)
 
 
 def embed(texts):
     import dashscope
+
     from app.config import settings
 
     start = perf_counter()
@@ -38,10 +38,7 @@ def embed(texts):
             )
         usage = getattr(response, "usage", None) or {}
         metrics["tokens_in"] = usage.get("input_tokens", usage.get("total_tokens"))
-        rows = sorted(response.output["embeddings"], key=lambda row: row["text_index"])
-        if [row["text_index"] for row in rows] != list(range(len(texts))):
-            raise ValueError("向量返回的文本序号不完整")
-        result = [row["embedding"] for row in rows]
+        result = ordered_vectors(response.output["embeddings"], len(texts))
         metrics["status"] = "ok"
         return result
     except Exception as exc:
@@ -50,6 +47,24 @@ def embed(texts):
     finally:
         metrics["duration_ms"] = round((perf_counter() - start) * 1000, 2)
         logger.info("model_call", extra=metrics)
+
+
+def ordered_vectors(rows, count):
+    """兼容百炼两种序号字段，拒绝缺失、冲突和重复的序号。"""
+    vectors = {}
+    for row in rows:
+        index = row.get("text_index", row.get("index"))
+        if (
+            type(index) is not int
+            or row.get("index", index) != index
+            or not 0 <= index < count
+            or index in vectors
+        ):
+            raise ValueError("向量返回的文本序号异常")
+        vectors[index] = row["embedding"]
+    if len(vectors) != count:
+        raise ValueError("向量返回的文本序号不完整")
+    return [vectors[i] for i in range(count)]
 
 
 def embed_batches(texts, embed):

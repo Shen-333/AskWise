@@ -1,0 +1,103 @@
+"""只使用本地归档和夹具，不调用云端。"""
+
+import json
+import sys
+from pathlib import Path
+from uuid import uuid5
+
+import pytest
+
+from app.rag.embeddings import ordered_vectors
+from app.rag.ingest import load_course
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evaluations"))
+from sampling_report import report, select_samples, statements
+
+ROOT = Path(__file__).resolve().parents[2]
+EVAL = ROOT / "evaluations"
+
+
+def test_embedding_order():
+    assert ordered_vectors(
+        [{"index": 1, "embedding": [2]}, {"text_index": 0, "embedding": [1]}], 2
+    ) == [[1], [2]]
+    for keys in ({}, {"index": 1}, {"index": 0, "text_index": 1}, {"index": False}):
+        with pytest.raises(ValueError):
+            ordered_vectors([dict(keys, embedding=[0])], 1)
+    with pytest.raises(ValueError):
+        ordered_vectors([{"index": 0, "embedding": [1]}] * 2, 2)
+
+
+def test_citation_groups():
+    text = "先看 `items[2]`。示例 [1][2]，解释 [1]。下一句 [3]。\n```python\nprint([1])\n```"
+    rows = list(statements(text))
+    assert [(line, nums) for _, line, nums in rows] == [
+        ("示例 [1][2]，解释 [1]。", [1, 2]),
+        ("下一句 [3]。", [3]),
+    ]
+
+
+def test_duplicates_missing_and_preset():
+    r = dict(
+        session_id="a",
+        taught=["kp1", "kp2"],
+        quiz_origin="model",
+        questions=[dict(id="q1", chunk_id="k"), dict(id="q2", chunk_id="bad")],
+        messages=[
+            dict(
+                origin="model",
+                id="m",
+                text="陈述 [1]。",
+                citations=[dict(number=1, chunk_id="k")],
+            )
+        ],
+    )
+    a = dict(
+        rounds=[
+            r,
+            r,
+            dict(r, questions=[], messages=[], failure="error"),
+            dict(
+                r,
+                quiz_origin="preset",
+                questions=[dict(id="p", stem="预置")],
+                messages=[],
+            ),
+        ],
+        sources={"k": ["标题", "正文"]},
+    )
+    result = select_samples(a)
+    assert not result["complete"]
+    assert result["stats"] == {
+        "重复": 3,
+        "缺原文": 1,
+        "失败": 1,
+        "Q": 1,
+        "C": 1,
+        "预置题": 1,
+    }
+
+
+def test_archive(tmp_path):
+    a = json.loads((EVAL / "sampling-v1.json").read_text(encoding="utf8"))
+    data = load_course(ROOT / "courses/python-list-dict")
+    assert str(data.version_id) == a["version_id"]
+    assert a["sources"] == {
+        str(uuid5(data.version_id, str(c.seq))): [c.heading, c.content]
+        for c in data.chunks
+    }
+    result = select_samples(a)
+    assert result["complete"] and len(result["Q"]) == len(result["C"]) == 20
+    assert result["stats"]["缺原文"] == 0
+    for (_, msg, pos, line, nums), ids in result["C"]:
+        assert msg["text"][pos:].lstrip().startswith(line)
+        assert len(nums) == len(ids)
+    path = tmp_path / "sampling.md"
+    report(a, path)
+    report(a, path)
+    body = path.read_text(encoding="utf8")
+    assert body.count("### Q") == body.count("### C") == 20
+    assert body.count("待评") == 100
+    path.write_text("人工判定", encoding="utf8")
+    with pytest.raises(ValueError):
+        report(a, path)
