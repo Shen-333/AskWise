@@ -21,43 +21,15 @@ import chromadb
 import dashscope
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
-from langchain_deepseek import ChatDeepSeek
 
 # 让脚本能导入 backend/app 里的配置
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from app.config import settings  # noqa: E402
+from app.llm.client import new_llm, text_of  # noqa: E402
 
 THINKING_BLOCK_TYPES = {"reasoning", "thinking"}
 THINKING_KEYS = {"reasoning_content", "thinking", "reasoning"}
-
-
-def new_llm(**kwargs) -> ChatDeepSeek:
-    """创建关闭思考模式的聊天模型。"""
-    return ChatDeepSeek(
-        model=settings.chat_model,
-        api_key=settings.deepseek_api_key,
-        request_timeout=30,
-        max_retries=1,
-        extra_body={"thinking": {"type": "disabled"}},
-        **kwargs,
-    )
-
-
-def text_of(message) -> str:
-    """把模型返回的内容统一转成字符串。"""
-    content = message.content
-    if isinstance(content, str):
-        return content
-    parts = []
-    for block in content:
-        if isinstance(block, str):
-            parts.append(block)
-        elif isinstance(block, dict) and block.get("type") == "text":
-            parts.append(block.get("text", ""))
-        elif hasattr(block, "type") and getattr(block, "text", None) is not None:
-            parts.append(block.text)
-    return "".join(parts)
 
 
 def thinking_text(message) -> str:
