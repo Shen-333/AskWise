@@ -8,6 +8,8 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from app.db.repository import ClassroomRepository
+from app.classroom.nodes.teaching import with_persistence
 from app.classroom.lecture import LectureResources
 from app.classroom.nodes import (
     await_action,
@@ -36,6 +38,7 @@ def build_graph(
     segment_kps: list[str],
     checkpointer: BaseCheckpointSaver | None = None,
     *,
+    repository: ClassroomRepository | None = None,
     lecture_resources: LectureResources | None = None,
     summarizer: BaseChatModel | ModelClient | None = None,
 ) -> CompiledStateGraph:
@@ -48,18 +51,24 @@ def build_graph(
         raise ValueError("启用助教摘要需传入课程资料")
     builder = StateGraph(ClassroomState)
 
-    builder.add_node(
-        "lecture", make_lecture_node(lecturer, segment_kps, lecture_resources)
-    )
+    lecture = make_lecture_node(lecturer, segment_kps, lecture_resources)
+    answer = make_answer_node(assistant, lecture_resources, summarizer)
+    if repository is not None:
+        lecture = with_persistence(lecture, repository, lecturer, segments=segment_kps)
+        answer = with_persistence(answer, repository, assistant)
+    builder.add_node("lecture", lecture)
     builder.add_node("await_action", await_action)
-    builder.add_node(
-        "answer", make_answer_node(assistant, lecture_resources, summarizer)
-    )
+    builder.add_node("answer", answer)
     builder.add_node("generate_quiz", make_generate_quiz_node(examiner))
-    builder.add_node("save_quiz", save_quiz)
+    builder.add_node(
+        "save_quiz", repository.save_quiz if repository is not None else save_quiz
+    )
     builder.add_node("await_submission", await_submission)
     builder.add_node("grade", grade)
-    builder.add_node("save_submission", save_submission)
+    builder.add_node(
+        "save_submission",
+        repository.save_submission if repository is not None else save_submission,
+    )
 
     builder.add_edge(START, "lecture")
     builder.add_edge("lecture", "await_action")

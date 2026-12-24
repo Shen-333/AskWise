@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 
+from app.classroom.llm_mock import MockChatModel
 from app.classroom.schemas import QuizOutput
 from app.llm.client import ModelClient
 from app.classroom.state import ClassroomState, GradingResult
@@ -43,6 +44,7 @@ def make_generate_quiz_node(examiner: Examiner) -> Node:
 
         return {
             "quiz_op_id": f"quiz-op-{uuid.uuid4().hex}",
+            "quiz_origin": "mock" if isinstance(model, MockChatModel) else "model",
             "quiz_draft": quiz.model_dump(),
         }
 

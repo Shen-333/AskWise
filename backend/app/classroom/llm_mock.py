@@ -57,6 +57,14 @@ class MockChatModel(BaseChatModel):
         """模型标识，固定值。"""
         return "mock-chat-model"
 
+    def reuse_saved(self, text: str) -> None:
+        """新进程复用了已保存的脚本响应时，跳过对应脚本，不计模型调用。"""
+        if (
+            self._response_index < len(self.responses)
+            and self.responses[self._response_index] == text
+        ):
+            self._response_index += 1
+
     def _next_text(self) -> str:
         """取本次调用的文本，正常调用和流式调用共用。"""
         self.call_count += 1

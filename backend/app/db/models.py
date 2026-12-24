@@ -195,6 +195,9 @@ class ClassroomMessage(CreatedMixin, Base):
     content: Mapped[str]
     origin: Mapped[str]
 
+    # 重放助教节点时同步恢复已提交回答对应的摘要更新。
+    memory_delta: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+
 
 class MessageCitation(Base):
     __tablename__ = "message_citations"

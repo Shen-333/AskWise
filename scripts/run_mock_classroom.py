@@ -4,6 +4,7 @@
     uv run --locked python scripts/run_mock_classroom.py --store memory
     uv run --locked python scripts/run_mock_classroom.py --store postgres --init-db
     uv run --locked python scripts/run_mock_classroom.py --store postgres --stop-after 1
+    uv run --locked python scripts/run_mock_classroom.py --store postgres --student <已有用户名>
     uv run --locked python scripts/run_mock_classroom.py --store postgres --resume "<session_id>"
 
 内存模式只用于一次跑完；跨进程续课必须使用 postgres 模式。
@@ -35,7 +36,7 @@ from app.classroom.runner import (
 )
 
 # 演示脚本里学生依次选择的答案：标准答案 B、T、C，第二题故意答错
-DEMO_ANSWERS = {"q1": "B", "q2": "F", "q3": "C"}
+DEMO_ANSWERS = ("B", "F", "C")
 
 # Windows 上 psycopg 需要选择器事件循环
 if sys.platform == "win32":
@@ -168,9 +169,14 @@ async def drive(
         elif stage == "QUIZZING":
             request = {
                 "request_id": f"req-{uuid.uuid4().hex[:8]}",
-                "answers": DEMO_ANSWERS,
+                "answers": {
+                    q["id"]: v
+                    for q, v in zip(
+                        snapshot.values["quiz_draft"], DEMO_ANSWERS, strict=True
+                    )
+                },
             }
-            print(f"\n[学生] 交卷：{DEMO_ANSWERS}")
+            print(f"\n[学生] 交卷：{request['answers']}")
             snapshot = await apply_submission(graph, session_id, request, print_update)
         else:
             print(f"无法识别的阶段：{stage or '空'}")
@@ -217,15 +223,57 @@ async def run_memory(args: argparse.Namespace) -> None:
     )
 
 
+def create_demo_room(engine, username):
+    """使用已入库的演示课，禁止隐式创建账号或改写已有课堂。"""
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+    from app.db.models import ClassroomSession, Course, CourseVersion, User
+
+    with Session(engine) as db, db.begin():
+        student = db.scalar(select(User).where(User.username == username))
+        version = db.scalar(
+            select(CourseVersion)
+            .join(Course)
+            .where(Course.slug == "python-list-dict", CourseVersion.version_no == "v1")
+        )
+        if student is None or version is None:
+            raise SystemExit("请先准备演示学生和 python-list-dict v1 课程")
+        active = db.scalar(
+            select(ClassroomSession.id).where(
+                ClassroomSession.user_id == student.id,
+                ClassroomSession.course_id == version.course_id,
+                ClassroomSession.status == "active",
+            )
+        )
+        if active:
+            raise SystemExit(f"已有课堂，请使用 --resume {active}")
+        room = ClassroomSession(
+            user_id=student.id, course_id=version.course_id, version_id=version.id
+        )
+        db.add(room)
+        db.flush()
+        return str(room.id), str(room.course_id), str(room.version_id)
+
+
 async def run_postgres(args: argparse.Namespace) -> None:
+    from sqlalchemy import create_engine
+    from app.config import settings
+
+    engine = create_engine(settings.database_url)
+    try:
+        await run_persistent(args, engine)
+    finally:
+        engine.dispose()
+
+
+async def run_persistent(args: argparse.Namespace, engine) -> None:
     """PostgreSQL 检查点：初始化、新开课或跨进程续课。"""
     from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
     from app.config import settings
+    from app.db.repository import ClassroomRepository
 
-    async with AsyncPostgresSaver.from_conn_string(
-        settings.checkpoint_db_url
-    ) as saver:
+    async with AsyncPostgresSaver.from_conn_string(settings.checkpoint_db_url) as saver:
         if args.init_db:
             await saver.setup()
             print("检查点表已创建或已存在")
@@ -255,6 +303,11 @@ async def run_postgres(args: argparse.Namespace) -> None:
                 models.examiner,
                 SEGMENT_KPS,
                 checkpointer=saver,
+                repository=(
+                    ClassroomRepository(engine)
+                    if snapshot.values["course_id"] != "course-1"
+                    else None
+                ),
             )
             print(
                 f"恢复课堂 {args.resume}，阶段 {classroom_stage(snapshot)}，"
@@ -270,7 +323,10 @@ async def run_postgres(args: argparse.Namespace) -> None:
             )
             return
 
-        session_id = uuid.uuid4().hex
+        if args.student:
+            session_id, course_id, version_id = create_demo_room(engine, args.student)
+        else:
+            session_id, course_id, version_id = uuid.uuid4().hex, "course-1", "v1"
         print(f"新课堂 ID：{session_id}")
         models = build_mock_models()
         graph = build_graph(
@@ -279,9 +335,10 @@ async def run_postgres(args: argparse.Namespace) -> None:
             models.examiner,
             SEGMENT_KPS,
             checkpointer=saver,
+            repository=ClassroomRepository(engine) if args.student else None,
         )
         snapshot = await start_classroom(
-            graph, session_id, "course-1", "v1", TOTAL_SEGMENTS, print_update
+            graph, session_id, course_id, version_id, TOTAL_SEGMENTS, print_update
         )
         await drive(
             graph,
@@ -317,11 +374,17 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="恢复指定课堂 ID，仅用于 postgres",
     )
+    parser.add_argument(
+        "--student",
+        help="新开业务课堂时指定已有用户名，仅限 postgres；省略时仅写检查点",
+    )
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+    if args.student and (args.init_db or args.resume or args.store != "postgres"):
+        raise SystemExit("--student 仅用于 postgres 新开课堂")
     if args.init_db and args.store != "postgres":
         raise SystemExit("--init-db 只能与 --store postgres 一起使用")
     if args.init_db and args.resume:

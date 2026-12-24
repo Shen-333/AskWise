@@ -51,6 +51,7 @@ class ClassroomState(TypedDict, total=False):
 
     # 生成与保存测验：操作 ID、校验通过的题目数据、入库后的测验 ID
     quiz_op_id: str
+    quiz_origin: str
     quiz_draft: list[dict]
     quiz_id: str
 

@@ -1,17 +1,55 @@
 """讲师和助教节点：调用模型生成教学内容，结果写入状态。"""
 
+import asyncio
 from collections.abc import Awaitable, Callable
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 
+from app.db.repository import ClassroomRepository
 from app.classroom.assistant import generate_answer
 from app.llm.client import ModelClient
+from app.classroom.llm_mock import MockChatModel
 from app.classroom.lecture import LectureResources, generate_lecture
 from app.classroom.state import ClassroomState
 
 # 节点都是异步函数，返回本次更新的字段
 Node = Callable[[ClassroomState], Awaitable[dict]]
+
+
+def with_persistence(
+    node: Node,
+    repository: ClassroomRepository,
+    model: BaseChatModel | ModelClient,
+    *,
+    segments: list[str] | None = None,
+) -> Node:
+    """生成和降级共用一个事务入口。重放先读已提交记录，避免再次调用模型。"""
+
+    async def persist(state: ClassroomState) -> dict:
+        if segments is None:
+            kp = state["taught_kps"][-1]
+        else:
+            index = state["next_segment"] - 1
+            if not 0 <= index < len(segments):
+                raise ValueError("讲段序号超出课程范围")
+            kp = segments[index]
+        kwargs = dict(lecture=segments is not None, kp=kp)
+        previous = await asyncio.to_thread(repository.teaching, state, **kwargs)
+        if previous is not None:
+            message = previous["recent_messages"][-1]
+            if (
+                isinstance(model, MockChatModel)
+                and message.additional_kwargs["origin"] == "mock"
+            ):
+                model.reuse_saved(message.content)
+            return previous
+        generated = await node(state)
+        return await asyncio.to_thread(
+            repository.teaching, state, generated=generated, **kwargs
+        )
+
+    return persist
 
 
 def make_lecture_node(
