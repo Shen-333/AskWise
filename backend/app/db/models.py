@@ -9,9 +9,17 @@
 """
 
 from datetime import datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, Index, MetaData, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    MetaData,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.sql import func
@@ -119,3 +127,146 @@ class PresetNote(PresetMixin, Base):
     __tablename__ = "preset_notes"
 
     content: Mapped[str]
+
+
+class CreatedMixin:
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    username: Mapped[str] = mapped_column(unique=True)
+    password_hash: Mapped[str]
+    role: Mapped[str] = mapped_column(server_default="student")
+
+
+class LoginSession(CreatedMixin, Base):
+    __tablename__ = "login_sessions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    # Cookie 使用独立的随机令牌，数据库只保留令牌摘要。
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ClassroomSession(CreatedMixin, Base):
+    __tablename__ = "classroom_sessions"
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'ended')", name="status"),
+        Index(
+            "one_active_session_per_course",
+            "user_id",
+            "course_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+        ),
+        # 供提交表的复合外键验证学生归属。
+        UniqueConstraint("id", "user_id", name="uq_session_owner"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    course_id: Mapped[UUID] = mapped_column(ForeignKey("courses.id"))
+    version_id: Mapped[UUID] = mapped_column(ForeignKey("course_versions.id"))
+    status: Mapped[str] = mapped_column(server_default="active")
+    draft_answers: Mapped[dict[str, str]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ClassroomMessage(CreatedMixin, Base):
+    __tablename__ = "classroom_messages"
+    __table_args__ = (
+        UniqueConstraint("session_id", "seq", name="uq_message_session_seq"),
+        UniqueConstraint("session_id", "message_key", name="uq_message_session_key"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    session_id: Mapped[UUID] = mapped_column(ForeignKey("classroom_sessions.id"))
+    seq: Mapped[int]
+    role: Mapped[str]
+    message_key: Mapped[str]
+    content: Mapped[str]
+    origin: Mapped[str]
+
+
+class MessageCitation(Base):
+    __tablename__ = "message_citations"
+    __table_args__ = (CheckConstraint("marker > 0", name="positive_marker"),)
+
+    message_id: Mapped[UUID] = mapped_column(
+        ForeignKey("classroom_messages.id"), primary_key=True
+    )
+    marker: Mapped[int] = mapped_column(primary_key=True)
+    chunk_id: Mapped[UUID] = mapped_column(ForeignKey("document_chunks.id"))
+
+
+class Quiz(CreatedMixin, Base):
+    __tablename__ = "quizzes"
+    __table_args__ = (UniqueConstraint("id", "session_id", name="uq_quiz_session"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("classroom_sessions.id"), unique=True
+    )
+    # 来自检查点中的 quiz_op_id，重放时沿用原值。
+    op_id: Mapped[str] = mapped_column(unique=True)
+    origin: Mapped[str]
+
+
+class Question(Base):
+    __tablename__ = "questions"
+    __table_args__ = (UniqueConstraint("quiz_id", "seq"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    quiz_id: Mapped[UUID] = mapped_column(ForeignKey("quizzes.id"))
+    seq: Mapped[int]
+    type: Mapped[str]
+    stem: Mapped[str]
+    options: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+    answer: Mapped[str]
+    explanation: Mapped[str]
+    kp_id: Mapped[UUID] = mapped_column(ForeignKey("knowledge_points.id"))
+    chunk_id: Mapped[UUID] = mapped_column(ForeignKey("document_chunks.id"))
+    origin: Mapped[str]
+
+
+class Submission(CreatedMixin, Base):
+    __tablename__ = "submissions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["quiz_id", "session_id"], ["quizzes.id", "quizzes.session_id"]
+        ),
+        ForeignKeyConstraint(
+            ["session_id", "user_id"],
+            ["classroom_sessions.id", "classroom_sessions.user_id"],
+        ),
+        CheckConstraint("total > 0 AND score BETWEEN 0 AND total", name="valid_score"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    quiz_id: Mapped[UUID] = mapped_column(unique=True)
+    session_id: Mapped[UUID]
+    user_id: Mapped[UUID]
+    op_id: Mapped[str] = mapped_column(unique=True)
+    answers: Mapped[dict[str, str]] = mapped_column(JSONB)
+    score: Mapped[int]
+    total: Mapped[int]
+    result: Mapped[dict] = mapped_column(JSONB)
+
+
+class ClassroomOperation(CreatedMixin, Base):
+    __tablename__ = "classroom_operations"
+    __table_args__ = (UniqueConstraint("session_id", "request_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    session_id: Mapped[UUID] = mapped_column(ForeignKey("classroom_sessions.id"))
+    request_id: Mapped[str]
+    action: Mapped[str]
+    status: Mapped[str]
