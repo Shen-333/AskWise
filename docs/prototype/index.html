@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知问课堂 · Python 互动课</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173633;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;--green:#006d59;--line:#dce7e3;--mint:#e2f6ec;--gray:#586d69}
+button,input{font:inherit;color:inherit;border-radius:9px;background:white;border:1px solid #bacdc7;padding:9px 15px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover:enabled{background:#eff8f5;border-color:var(--green)}button:disabled{cursor:default;opacity:.56}
+:focus-visible{outline:3px solid #337acc;outline-offset:2px}.primary{background:var(--green);color:white;border-color:transparent}.primary:hover:enabled{background:#005343}
+.link{border:none;color:var(--green);padding:4px;background:transparent}
+h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(26px,3vw,40px);letter-spacing:-1px}h2{font-size:19px}h3{font-size:16px}
+small,.minor{color:var(--gray);font-size:13px}svg{vertical-align:middle;flex:none}.row,header,.brand,.person{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}
+header{height:72px;padding:0 2.3vw;border-bottom:1px solid var(--line);background:white}
+.brand{font-size:21px;font-weight:800;gap:8px;letter-spacing:1px;margin-right:18px}
+.logo,.avatar{display:grid;place-items:center;background:var(--green);color:white;border-radius:12px;width:36px;height:36px}
+.avatar{border-radius:50%;background:#fce6ae;color:#72410f}
+.tag{display:inline-block;background:var(--mint);color:var(--green);padding:3px 10px;border-radius:7px;font-size:13px;font-weight:600}
+.paper{background-color:#e6f7ed;background-image:linear-gradient(#2377570c 1px,transparent 1px),linear-gradient(90deg,#2377570c 1px,transparent 1px);background-size:26px 26px}
+.landing{min-height:100dvh;display:grid;grid-template-columns:55% 45%}.hero,.login,.art{display:grid;place-items:center;padding:5vw}
+.hero{position:relative}.hero .brand{position:absolute;left:6vw;top:5vh}.hero h1{font-size:clamp(28px,3.4vw,54px);margin:30px 0 0}.hero p{font-size:18px;color:#39665b}
+.fruit{width:100%;max-width:510px;display:block;margin:auto}
+form{width:min(100%,350px)}form input,form button{display:block;width:100%;padding:13px;margin:6px 0 20px}form label{font-weight:600}
+form p{margin-bottom:32px}.error{color:#a23329}.home{max-width:1070px;margin:10vh auto;padding:0 4vw}
+.course{display:grid;grid-template-columns:40% 60%;border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-top:28px}
+.art{padding:25px}.intro{padding:4vw}.intro h2{font-size:26px}.intro button{margin-top:24px}.intro p{color:var(--gray)}
+.room{height:calc(100dvh - 72px);display:grid;grid-template-columns:clamp(224px,20vw,300px) minmax(0,1fr) clamp(340px,30vw,490px)}
+aside,#chat,#sheet,#source{overflow:auto;overflow-wrap:anywhere;padding:24px;min-height:0}
+aside{border-right:1px solid var(--line);background:#f9fbfa;padding:26px 16px}
+aside section{padding:0 10px 24px}progress{accent-color:var(--green);height:12px;width:100%}
+.lesson{width:100%;display:flex;gap:12px;text-align:left;padding:15px 10px;border:0;background:none;font-size:14px}
+.lesson small{display:block;font-weight:400;margin-top:2px}.num{border:1px solid #c2d2cc;display:grid;place-items:center;border-radius:50%;width:29px;height:29px;flex:none}
+.lesson.current{background:var(--mint);color:var(--green)}.current .num{color:white;background:var(--green)}
+main{display:flex;flex-direction:column;min-height:0}#chat{flex:1;padding:24px 6% 36px;scroll-padding:20px}
+article{padding-bottom:24px;margin-bottom:20px;border-bottom:1px solid var(--line)}article:last-child{margin:0;border:none}article:target,.flash{background:#fff7cc}
+.person{font-weight:bold;margin-bottom:10px;gap:9px}.person i{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:currentColor}.person svg{color:white}
+.teacher{color:#006d59}.ta{color:#3759ae}.exam{color:#7741a2}.me{color:#92530a}
+.copy{line-height:1.85}.copy h2{margin-bottom:8px}.cite{font-size:13px;background:var(--mint);color:var(--green);padding:1px 6px;border:0;margin-left:5px}
+.code{background:#183938;color:#f4faf9;border-radius:13px;overflow:hidden;margin:14px 0}
+.code small{color:#b7dacf;display:block;padding:10px 17px 0}.code em{font-style:normal;color:#ffda85}.code b{color:#90e3eb}
+pre{font:15px/1.7 Consolas,monospace;padding:10px 17px;overflow:auto;margin:0}.out{border-top:1px solid #42615d;padding:10px 17px;white-space:pre-wrap}.out span{color:#b7dacf;margin-right:18px;font-size:13px}
+footer{border-top:1px solid var(--line);padding:16px 5%;background:white}footer input{min-width:0;flex:1}.actions{margin-top:12px}
+.side{background:#f5f9f8;border-left:1px solid var(--line);position:relative;min-height:0}
+#sheet,#source{height:100%}#source{position:absolute;inset:0;background:white;z-index:1}
+.hint{text-align:center;margin:18% auto 0;max-width:260px}.hint .fruit{width:84%;margin-bottom:18px}
+blockquote{margin:20px 0;background:#edf9f1;padding:18px;border-left:4px solid var(--green);line-height:2}
+.q{background:white;padding:16px;margin:14px 0;border-radius:14px;border:1px solid var(--line)}
+.q h3{margin:9px 0}.option{display:block;padding:8px;border:1px solid var(--line);border-radius:8px;cursor:pointer;margin:7px 0}
+.option:has(:checked){background:var(--mint);border-color:var(--green)}input[type=radio]{accent-color:var(--green);margin-right:9px}
+.score{font-size:24px;color:var(--green);font-weight:700}.wide{width:100%}
+details{position:relative}summary{cursor:pointer;font-size:13px;color:var(--gray)}.menu{position:absolute;right:0;top:34px;background:white;padding:12px;box-shadow:0 6px 28px #17363322;width:180px;z-index:5;border-radius:12px}
+.cursor:after{content:'▍';color:var(--green);animation:blink .65s infinite alternate}@keyframes blink{to{opacity:.1}}
+@media(prefers-reduced-motion:reduce){.cursor:after{animation:none}}
+@media(max-width:980px){.room{grid-template-columns:180px minmax(0,1fr) 300px}aside,#sheet,#source{padding:12px}header{gap:6px}.brand{margin:0}.hide{display:none}.actions{flex-wrap:wrap}.lesson{gap:5px;padding:10px 4px}}
+@media(max-width:820px){.landing,.course,.room{display:block;height:auto}.hero{padding-top:90px}.fruit{max-width:245px}.hero .brand{top:22px}.home{margin:24px auto}.login{padding:28px}.art{padding:10px}header{height:auto;min-height:66px;flex-wrap:wrap;padding:12px}.room aside{display:flex;overflow:auto;gap:6px}.lesson,aside section{min-width:172px;padding:6px}.room main{height:70dvh}.side{height:76dvh}.row{gap:6px}.brand{font-size:17px}.menu{right:auto;left:0}details{position:static}.menu{top:64px;left:10px}.actions button{padding:8px}#chat{padding:16px}}
+</style>
+<body><div id="app"></div>
+<script>
+const $=id=>document.getElementById(id)
+const paths={
+ book:'M12 6Q6 3 2 5V19Q7 17 12 21Q17 17 22 19V5Q18 3 12 6V21',
+ teacher:'M2 9L12 4 22 9 12 14Z M6 11V17Q12 21 18 17V11 M22 9V16',
+ ta:'M4 17Q2 16 2 12V8Q2 4 7 4H17Q22 4 22 9V13Q22 18 16 18H10L5 22Z M7 11H8 M12 11H13 M17 11H18',
+ exam:'M8 4H4V22H20V4H16 M9 2H15V6H9Z M8 13L11 16 16 10',
+ me:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7 M4 21Q4 14 12 14T20 21'
+}
+const icon=k=>'<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="'+paths[k]+'"/></svg>'
+const brand='<div class="brand"><span class="logo">'+icon('book')+'</span>知问课堂</div>'
+const fruit=`<svg class="fruit" viewBox="0 0 480 294" role="img" aria-label="下标 0 是苹果，下标 1 是梨">
+<g transform="rotate(-5 240 145)" stroke="#153d35" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<rect x="46" y="58" width="394" height="196" rx="26" fill="#173633"/>
+<rect x="40" y="49" width="394" height="196" rx="26" fill="#fffef8"/>
+<path d="M237 50V245" stroke-dasharray="6 10" opacity=".3"/>
+<path fill="#ff7961" d="M140 108C85 79 66 140 100 183Q115 202 140 192Q170 204 186 171C211 120 176 88 140 108Z"/>
+<path d="M140 109Q139 87 124 78M329 85Q326 64 340 54" fill="none" stroke-width="7"/>
+<path d="M142 94Q144 69 177 70Q171 93 142 94M328 79Q306 82 297 58Q324 56 328 79" fill="#52b681"/>
+<path d="M328 82C298 82 312 109 289 128C256 167 288 199 332 199S404 166 371 128C347 105 362 82 328 82Z" fill="#dae956"/>
+<path d="M101 134Q103 120 113 120M293 157Q293 146 303 139" stroke="#fffadc" stroke-width="8" fill="none"/>
+<path d="M126 151v4m30-4v4m159 1v4m30-4v4" stroke-width="6"/>
+<path d="M135 160q6 8 13 0m176 5q6 8 13 0" fill="none" stroke-width="3"/>
+<g fill="#ffdb70"><path d="M49 5Q49 37 81 37Q49 37 49 69Q49 37 17 37Q49 37 49 5Z"/><path d="M432 208Q432 238 461 238Q432 238 432 269Q432 238 403 238Q432 238 432 208Z"/></g>
+<g fill="#153d35" stroke="none" font-family="Consolas,monospace" font-weight="bold" font-size="26" text-anchor="middle"><text x="140" y="230">[0]</text><text x="330" y="230">[1]</text></g></g></svg>`
+const title='Python 列表与字典入门'
+const lessons=[
+ ['列表的创建与索引','把苹果和梨放进同一个列表。猜猜下面这行代码会打印什么？','items = ["苹果", "梨"]\nprint(items[1])','梨','列表从 0 开始编号。items[0] 是苹果，items[1] 就是排在第二位的梨。','列表索引从 0 开始，所以 items[1] 取出第二个元素梨。'],
+ ['列表的修改','接着用刚才的清单。想加一个桃，又不改变前两项的位置，可以用 append。','items = ["苹果", "梨"]\nitems.append("桃")\nprint(items)',"['苹果', '梨', '桃']",'苹果和梨的位置没变，桃排在最后，下标是 2。','append 把新元素放在列表末尾，已有元素的位置保持不变。'],
+ ['字典的创建与取值','如果手上有学号，可以把学号作为键，姓名作为值。','students = {"001": "小林", "002": "小雨"}\nprint(students["002"])','小雨','用字符串学号查询，可以保留前面的零。','方括号里填的是要查找的键。'],
+ ['字典的修改','新同学来了，给新学号赋值就能添加一条记录。','students = {"001": "小林", "002": "小雨"}\nstudents["003"] = "小安"\nprint(len(students))','3','再给同一个键赋值，只会替换姓名。','给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。'],
+ ['列表与字典的选择','先查队伍的第二个位置，再按学号查姓名。','queue = ["003", "001", "002"]\nstudents = {"001": "小林", "002": "小雨"}\nprint(students[queue[1]])','小林','queue[1] 是学号 001，所以查到了小林。','按排队位置取人适合用列表，按学号查姓名适合用字典。']
+]
+const roles={teacher:'讲师',ta:'助教',exam:'出题官',me:'我'}
+const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const btn=(label,action,cls='')=>'<button class="'+cls+'" onclick="'+action+'">'+label+'</button>'
+const key=()=> 'askwise-demo-v1-'+user
+let user=sessionStorage.awUser, state, busy='', fault='', timer, retry, dirty=false
+function save(){
+ state.time=new Date().toLocaleString('zh-CN')
+ localStorage.setItem(key(),JSON.stringify(state))
+}
+function login(){
+ $('app').innerHTML=`<div class="landing"><div class="hero paper">${brand}<div>${fruit}<h1>下标是 1，为什么是梨？</h1><p>带着问题学 Python，一起读懂第一行代码。</p></div></div>
+ <div class="login"><form id="signin" autocomplete="off"><h1>学生登录</h1><p class="minor">本地演示账号为 lin 或 yu，密码均为 demo</p>
+ <label>账号<input id="account" value="lin" required></label><label>密码<input type="password" id="pwd" value="demo" required></label>
+ <button class="primary" id="enter">登录</button><div class="error" role="alert" id="error"></div></form></div></div>`
+ $('signin').onsubmit=e=>{
+  e.preventDefault()
+  if($('enter').disabled)return
+  $('enter').disabled=true
+  $('enter').textContent='登录中…'
+  timer=setTimeout(()=>{
+   const name=$('account').value.trim()
+   if(!['lin','yu'].includes(name)||$('pwd').value!=='demo'){
+    $('error').textContent='账号或密码错误'
+    $('enter').disabled=false
+    $('enter').textContent='登录'
+    return
+   }
+   sessionStorage.awUser=user=name
+   route()
+  },450)
+ }
+}
+function header(room){
+ return '<header>'+brand+(room?'<strong class="hide">'+title+'</strong><small>v1</small><span class="tag" id="stage"></span>':'')+
+ '<div class="grow"></div>'+(room?`<details><summary>演示选项</summary><div class="menu">${['操作','草稿','引用'].map(k=>btn('下次'+k+'失败',"simulate('"+k+"')",'link')).join('')}</div></details>`:'')+
+ '<div class="row"><span class="avatar">'+(user==='lin'?'林':'雨')+'</span><span class="hide">小'+(user==='lin'?'林':'雨')+'</span></div>'+
+ (room?btn('退出课堂','leave()','link'):btn('退出登录','logout()','link'))+'</header>'
+}
+function simulate(k){fault=k;document.querySelector('details').open=false;document.querySelector('summary').textContent='待模拟'+k+'失败'}
+function fails(k){
+ if(fault!==k)return false
+ fault=''
+ document.querySelector('summary').textContent='演示选项'
+ return true
+}
+function logout(){history.replaceState(null,'','#/');delete sessionStorage.awUser; user=null; route()}
+function leave(){if(!dirty||confirm('草稿尚未保存，退出将丢失本次修改。仍要退出吗？'))location.hash='/'}
+function openRoom(){
+ if(!state||state.stage==='已结束'){
+  state={stage:'等待学生动作',n:0,messages:[],answers:{}}
+  save()
+ }
+ location.hash='/sessions/demo'
+}
+function route(){
+ clearTimeout(timer)
+ busy=fault=''
+ dirty=false
+ retry=null
+ if(!user)return login()
+ state=JSON.parse(localStorage.getItem(key())||'null')
+ if(state&&location.hash==='#/sessions/demo'){
+  room()
+  if(!state.n)perform('讲解中')
+  return
+ }
+ const active=state&&state.stage!=='已结束'
+ $('app').innerHTML=header(false)+`<div class="home"><h1>我的课程</h1>
+ <div class="course"><div class="paper art">${fruit}</div><div class="intro"><p>编程入门　 约 15 分钟　 资料 v1</p><h2>${title}</h2>
+ <p>从水果清单到班级签到簿，练习用列表按位置取值，用字典按学号找人。</p>
+ ${active?'<b>'+state.stage+'　已讲 '+state.n+'/5</b><br><small>上次更新 '+state.time+'</small><br>':''}
+ ${btn(active?'继续上次课堂':'开始新课堂','openRoom()','primary')}</div></div></div>`
+}
+const cite=i=>btn('['+(i+1)+']','source('+i+')','cite')
+function source(i){
+ const panel=$('source')
+ panel.hidden=false
+ $('sheet').inert=true
+ panel.innerHTML=btn('‹ 返回'+(state.stage==='答题中'?'测验':state.stage==='回顾中'?'回顾':'学习资料'),'closeSource()','link')+
+ '<h2>教材原文</h2><small>materials.md　v1</small><p>'+title+' › '+lessons[i][0]+'</p>'+
+ (fails('引用')?'原文加载失败 '+btn('重试','source('+i+')'):'<blockquote>'+lessons[i][5]+'</blockquote>')
+ panel.scrollTop=0
+ panel.querySelector('button').focus({preventScroll:true})
+}
+function closeSource(){$('source').hidden=true;$('sheet').inert=false}
+function room(){
+ $('app').innerHTML=header(true)+`<div class="room"><aside></aside><main><div id="chat"></div><footer aria-live="polite"></footer></main>
+ <div class="side"><div id="sheet"></div><div id="source" hidden></div></div></div>`
+ $('chat').innerHTML=state.messages.map(message).join('')
+ bottom()
+ controls()
+ panel()
+}
+function bottom(){$('chat').style.paddingBottom='';$('chat').scrollTop=$('chat').scrollHeight}
+function jump(i){
+ const node=$('lecture'+i)
+ $('chat').style.paddingBottom=Math.max(36,$('chat').clientHeight-node.offsetHeight)+'px'
+ node.scrollIntoView({block:'start'})
+ node.classList.add('flash')
+ setTimeout(()=>node.classList.remove('flash'),1200)
+}
+function controls(){
+ const n=state.n, stage=busy||state.stage
+ $('stage').textContent=stage
+ document.querySelector('aside').innerHTML='<section><h2>课程目录</h2><div class="row"><span class="grow">已讲 '+n+'/5</span><b>'+n*20+'%</b></div><progress max="5" value="'+n+'"></progress></section>'+
+ lessons.map(([name],i)=>{
+  const cur=i===(busy==='讲解中'?n:n-1)
+  return '<button class="lesson '+(cur?'current':'')+'" '+(i<n?'onclick="jump('+i+')"':'disabled')+'><span class="num">'+(i<n&&!cur?'✓':i+1)+'</span><span>'+name+'<small>'+(cur?'当前':i<n?'已讲':'未讲')+'</small></span></button>'
+ }).join('')
+ document.querySelector('footer').innerHTML=busy?'<span class="cursor">'+busy+'…</span>':retry?'操作失败，进度已保留。 '+btn('重试','retry()'):
+ stage==='等待学生动作'?`<div class="row"><input id="ask" aria-label="提问" placeholder="哪里没听懂？问问助教…" onkeydown="if(event.key==='Enter'&&!event.isComposing)askQuestion()">${btn('发送','askQuestion()','primary')}</div>
+ <div id="invalid" class="error"></div><div class="row actions"><small class="grow" id="count">0 / 200</small><button onclick="perform('讲解中')" ${n===5?'disabled':''}>继续讲解</button><button class="primary" onclick="perform('出题中')">开始测验</button></div>`:
+ stage==='已结束'?'本节课堂已结束　'+btn('返回课程','leave()'):stage==='答题中'?'请在测验区作答，交卷前可以修改。':'点击「回看对应讲段」复习课堂示例。'
+ if($('ask'))$('ask').oninput=()=>{$('count').textContent=Array.from($('ask').value.trim()).length+' / 200'}
+}
+function askQuestion(){
+ const q=$('ask').value.trim()
+ if(!q||Array.from(q).length>200){$('invalid').textContent=q?'问题不能超过 200 字':'请输入问题';return}
+ perform('答疑中',q)
+}
+function message({role,i,text},stream=false){
+ const l=lessons[i]
+ const body=role==='teacher'?'<h2>第 '+(i+1)+' 讲　'+l[0]+'</h2>'+l[1]+
+ '<div class="code"><small>Python</small><pre>'+escapeText(l[2]).replace(/"[^"]*"/g,'<em>$&</em>').replace(/print|append|len/g,'<b>$&</b>')+'</pre><div class="out"><span>输出</span>'+l[3]+'</div></div>'+l[4]+cite(i):escapeText(text)+(role==='ta'?cite(i):'')
+ return '<article '+(role==='teacher'?'id="lecture'+i+'"':'')+'><div class="person '+role+'"><i>'+icon(role)+'</i>'+roles[role]+
+ (role==='teacher'?'<span class="tag">'+['列表索引','追加元素','按键查询','更新键值','数据结构选择'][i]+'</span>':'')+'</div><div class="copy">'+(stream?'<span class="cursor" id="typing"></span>':body)+'</div></article>'
+}
+function perform(stage,q){
+ if(busy)return
+ retry=null
+ busy=stage
+ controls()
+ if(fails('操作')){
+  timer=setTimeout(()=>{busy='';retry=()=>perform(stage,q);controls()},500)
+  return
+ }
+ const i=state.n
+ if(q)$('chat').insertAdjacentHTML('beforeend',message({role:'me',text:q}))
+ const msg=q?{role:'ta',i:i-1,text:i===1?'看刚才的水果清单，索引表示从开头移动几步。items[0] 不移动，取到苹果。items[1] 往后走一步，取到第二个元素梨。':'回到这讲的例子。'+lessons[i-1][4]}:
+ stage==='讲解中'?{role:'teacher',i}:stage==='出题中'?{role:'exam',text:'测验已就绪。请完成练习区的题目，交卷后一起回顾。'}:null
+ function finish(){
+  if(q)state.messages.push({role:'me',text:q})
+  if(msg)state.messages.push(msg)
+  if(stage==='讲解中')state.n++
+  state.stage=stage==='出题中'?'答题中':stage==='判分中'?'回顾中':'等待学生动作'
+  save()
+  busy=''
+  controls()
+  if(['答题中','回顾中'].includes(state.stage)){closeSource();panel();$('sheet').scrollTop=0}
+ }
+ if(!msg){timer=setTimeout(finish,900);return}
+ $('chat').insertAdjacentHTML('beforeend',message(msg,true))
+ const str=msg.text||lessons[i][1]
+ let pos=0
+ function tick(){
+  pos+=matchMedia('(prefers-reduced-motion: reduce)').matches?999:2
+  $('typing').textContent=str.slice(0,pos)
+  bottom()
+  if(pos<=str.length){timer=setTimeout(tick,52);return}
+  $('typing').closest('article').outerHTML=message(msg)
+  bottom()
+  finish()
+ }
+ tick()
+}
+function questions(){
+ const fruits={A:'苹果',B:'梨',C:'列表长度',D:'报错'}, tf={T:'正确',F:'错误'}
+ const list=[[0,'items = ["苹果", "梨"]，items[1] 的值是什么？',fruits,'B','下标 1 对应第二项梨。']]
+ return list.concat(state.n===1?[
+ [0,'列表的第一个下标是 0。',tf,'T','从 0 开始编号。'],
+ [0,'上题清单中，items[0] 是什么？',fruits,'A','下标 0 对应第一项苹果。']
+ ]:[
+ [1,'append 会把新元素添加到列表末尾。',tf,'T','append 追加在末尾，已有元素不会后移。'],
+ [1,'给苹果、梨组成的列表追加桃后，最后一个元素是什么？',{A:'苹果',B:'梨',C:'桃',D:'空'},'C','桃是最后追加的元素，下标为 2。']
+ ])
+}
+function panel(){
+ const sheet=$('sheet')
+ if(state.stage==='等待学生动作'){
+  sheet.innerHTML='<h2>学习资料</h2><div class="hint">'+fruit+'<h3>想看看教材怎么说？</h3><p class="minor">点击讲师或助教消息中的引用编号，<br>在这里核对原文。</p></div>'
+  return
+ }
+ const quiz=questions(), review=state.stage!=='答题中'
+ const wrong=quiz.filter((q,j)=>state.answers[j]!==q[3])
+ sheet.innerHTML=(review?'<h2>课堂回顾</h2><div class="score">答对 '+(quiz.length-wrong.length)+' 题，共 '+quiz.length+' 题</div>'+
+ (wrong.length?'建议复习 '+[...new Set(wrong.map(q=>lessons[q[0]][0]))].join('、'):'全部答对了！'):
+ '<h2>随堂测验</h2><div id="saved" aria-live="polite"></div>')+
+ quiz.map(([i,stem,opts,answer,why],j)=>{
+  const pick=state.answers[j], ok=pick===answer
+  return '<section class="q"><small>第 '+(j+1)+' 题　'+lessons[i][0]+'</small><h3>'+stem+'</h3>'+
+  (review?'<b class="'+(ok?'teacher':'error')+'">'+(ok?'✓ 正确':'× 错误')+'</b><p>你的答案　'+(opts[pick]||'未作答')+'<br>正确答案　'+opts[answer]+'</p>'+why+cite(i)+'<br>'+btn('回看对应讲段','jump('+i+')','link'):
+   Object.entries(opts).map(([k,v])=>'<label class="option"><input type="radio" name="q'+j+'" value="'+k+'" '+(k===pick?'checked':'')+' onchange="choose('+j+',this.value)">'+k+'　'+v+'</label>').join('')+'<small>本题来自预置题库</small>')+'</section>'
+ }).join('')+(review?(state.stage==='已结束'?'本节课堂已结束':btn('结束课堂','endRoom()','primary wide')):'<button id="submit" class="primary wide" onclick="submitQuiz()">交卷</button>')
+ if(!review)saveStatus('草稿已同步')
+}
+function saveStatus(label){
+ $('saved').innerHTML='已作答 '+Object.keys(state.answers).length+' 题，共 '+questions().length+' 题<br><small>'+label+'</small>'
+ $('submit').disabled=dirty||!!busy||!!retry
+}
+function choose(j,v){
+ state.answers[j]=v
+ dirty=true
+ saveStatus('保存中…')
+ clearTimeout(timer)
+ timer=setTimeout(saveDraft,320)
+}
+function saveDraft(){
+ try{
+  if(fails('草稿'))throw Error()
+  save()
+  dirty=false
+  saveStatus('草稿已保存')
+ }catch{saveStatus('保存失败 '+btn('重试','saveDraft()','link'))}
+}
+function submitQuiz(){
+ if(busy||dirty||state.stage!=='答题中')return
+ const left=questions().length-Object.keys(state.answers).length
+ if(left&&!confirm('还有 '+left+' 题未作答，确定交卷吗？'))return
+ document.querySelectorAll('.option input,#submit').forEach(el=>el.disabled=true)
+ $('submit').textContent='已提交'
+ perform('判分中')
+}
+function endRoom(){state.stage='已结束';save();room()}
+window.onhashchange=route
+route()
+</script></body></html>
