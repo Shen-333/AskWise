@@ -6,11 +6,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.classroom.graph import build_graph
@@ -154,6 +156,9 @@ def test_catalog_and_ownership(students, pg_room):
         "version_no",
         "status",
         "created_at",
+        "updated_at",
+        "ended_at",
+        "display_stage",
     }
     with Session(pg_room.engine) as db, db.begin():
         db.get(ClassroomSession, UUID(pg_room.sid)).status = "ended"
@@ -235,7 +240,24 @@ def test_actions(students, pg_room, monkeypatch):
     choice = next(str(q.id) for q in questions if q.type == "single_choice")
     for answers in [{choice: "Z"}, {blank: "0" * 65}, {blank: 2}, {"other": "A"}]:
         error(send("submit", "s", answers=answers), 422, "invalid_request")
+    path = ROOMS + sid
+    before = client.get(path).json()
+    assert len(before["messages"]) == 7
+    assert [m["segment"] for m in before["messages"]] == [1, 1, 1, 2, 3, 4, 5]
+    assert before["progress"]["taught_kps"] == ["kp1", "kp2", "kp3", "kp4", "kp5"]
     answers = {blank: "002"}
+    for bad in [
+        {choice: "Z"},
+        {"wrong": "A"},
+        {blank: "x" * 65},
+        {blank: "0\n2"},
+        {blank: 2},
+    ]:
+        error(
+            client.put(path + "/draft", json={"answers": bad}), 422, "invalid_request"
+        )
+    assert client.put(path + "/draft", json={"answers": answers}).status_code == 204
+    assert client.get(path).json()["draft_answers"] == answers
     from app.classroom import runner
 
     original = runner.apply_submission
@@ -256,6 +278,12 @@ def test_actions(students, pg_room, monkeypatch):
         saved = responses[0].json()
         assert responses[1].json() == saved
         error(send("submit", "s2", answers=answers), 409, "operation_in_progress")
+        error(
+            client.put(path + "/draft", json={"answers": {}}),
+            409,
+            "operation_in_progress",
+        )
+        assert client.get(path).json()["session"]["display_stage"] == "判分中"
     finally:
         release = True
     assert wait_op(pg_room, sid, "s") == saved["operation_id"]
@@ -263,6 +291,31 @@ def test_actions(students, pg_room, monkeypatch):
     error(send("submit", "s2", answers=answers), 409, "stage_not_allowed")
     (row,) = pg_room.rows(Submission)
     assert row.answers == answers and row.op_id == saved["operation_id"]
+    review = client.get(path).json()
+    assert review["submission"]["answers"] == answers
+    assert review["draft_answers"] == {}
+    assert review["session"]["display_stage"] == "回顾中"
+    assert (
+        review["submission"]["wrong_question_ids"] == row.result["wrong_question_ids"]
+    )
+    assert review["submission"]["wrong_kps"] == row.result["wrong_kps"]
+    assert all(
+        q["answer"] and q["explanation"] and q["chunk_id"]
+        for q in review["quiz"]["questions"]
+    )
+    error(
+        client.put(path + "/draft", json={"answers": answers}), 409, "stage_not_allowed"
+    )
+    assert client.post(path + "/end").status_code == 204
+    ended = client.get(path).json()
+    assert (
+        ended["session"]["ended_at"] and ended["session"]["display_stage"] == "已结束"
+    )
+    assert ended["submission"] == review["submission"]
+    assert client.get(base + "/current").json() is None
+    error(client.post(path + "/end"), 409, "stage_not_allowed")
+    error(send("continue", "after"), 409, "stage_not_allowed")
+    assert client.post(base).status_code == 201
 
 
 def test_blocked_model(students, pg_room, monkeypatch):
@@ -293,6 +346,11 @@ def test_blocked_model(students, pg_room, monkeypatch):
                 break
             time.sleep(0.01)
         assert not blocked
+        detail = b.get(ROOMS + sid).json()
+        assert detail["session"]["display_stage"] == "讲解中"
+        assert detail["operation"] == dict(
+            id=accepted.json()["operation_id"], action="continue", status="running"
+        )
         assert b.post(url, json=body).json() == accepted.json()
         error(
             b.post(url, json=dict(body, request_id="other")),
@@ -336,3 +394,208 @@ def test_retry_first_lesson(students, pg_room, monkeypatch):
     )
     wait_op(pg_room, sid, "retry")
     assert len(pg_room.rows(ClassroomMessage)) == 1
+
+
+def test_detail_access_and_citations(students, pg_room):
+    other, client, data, base = students
+    sid = client.post(base).json()["session_id"]
+    wait_op(pg_room, sid)
+    path = ROOMS + sid
+    detail = client.get(path).json()
+    assert (
+        detail["operation"] is None
+        and detail["session"]["display_stage"] == "等待学生动作"
+    )
+    assert detail["progress"]["knowledge_points"][0]["code"] == "kp1"
+    assert detail["progress"]["next_segment"] == 2 and detail["suggestions"]
+    assert detail["messages"][0]["kp_id"] == "kp1"
+    ref = detail["messages"][0]["citations"][0]
+    url = "/api/chunks/" + ref["chunk_id"]
+    params = {"session_id": sid}
+    block = client.get(url, params=params).json()
+    assert (
+        block["heading_path"] == ref["heading_path"]
+        and block["content"] == data.chunks[0].content
+    )
+    assert block["source_name"] == data.course.name
+    error(other.get(url, params=params), 403, "forbidden")
+    error(other.get(url, params={"session_id": pg_room.sid}), 403, "forbidden")
+    for vid, n in [(pg_room.data.version_id, 1), (data.version_id, 9)]:
+        error(
+            client.get("/api/chunks/" + str(uuid5(vid, str(n))), params=params),
+            403,
+            "forbidden",
+        )
+    for who, status, code in [
+        (other, 403, "forbidden"),
+        (client, 409, "stage_not_allowed"),
+    ]:
+        error(who.post(path + "/end"), status, code)
+        error(who.put(path + "/draft", json={"answers": {}}), status, code)
+    client.cookies.clear()
+    for response in [
+        client.get(url, params=params),
+        client.post(path + "/end"),
+        client.put(path + "/draft", json={"answers": {}}),
+    ]:
+        error(response, 401, "unauthenticated")
+
+
+def test_short_paper_projection(students, pg_room, monkeypatch):
+    _, client, data, base = students
+    source_id = str(uuid5(data.version_id, "2"))
+    source_url = "/api/chunks/" + source_id
+    sid = client.post(base).json()["session_id"]
+    wait_op(pg_room, sid)
+    path = ROOMS + sid
+    original = ClassroomRepository.save_quiz
+
+    def short(repo, state):
+        return original(
+            repo,
+            dict(state, quiz_draft=[dict(state["quiz_draft"][0], chunk_id=source_id)]),
+        )
+
+    monkeypatch.setattr(ClassroomRepository, "save_quiz", short)
+    assert (
+        client.post(
+            path + "/actions", json=dict(action="quiz", request_id="short")
+        ).status_code
+        == 202
+    )
+    wait_op(pg_room, sid, "short")
+    sql = []
+
+    def record(conn, cursor, statement, params, context, many):
+        if "from questions" in statement.lower():
+            sql.append(statement.lower())
+
+    event.listen(pg_room.engine, "before_cursor_execute", record)
+    try:
+        detail = client.get(path).json()
+        assert detail["submission"] is None
+        error(client.get(source_url, params={"session_id": sid}), 403, "forbidden")
+        (q,) = detail["quiz"]["questions"]
+        assert set(q) == {"id", "seq", "type", "options", "stem", "kp_id"}
+        assert sql and all(
+            "answer" not in s and "explanation" not in s and "*" not in s for s in sql
+        )
+        assert "quiz_draft" not in str(detail) and "grading_result" not in str(detail)
+        error(client.post(path + "/end"), 409, "stage_not_allowed")
+        assert (
+            client.post(
+                path + "/actions",
+                json=dict(action="submit", request_id="submit", answers={}),
+            ).status_code
+            == 202
+        )
+        wait_op(pg_room, sid, "submit")
+        sql.clear()
+        review = client.get(path).json()
+        assert review["submission"]["total"] == 1
+        assert review["quiz"]["questions"][0]["answer"]
+        assert review["quiz"]["questions"][0]["chunk_id"] == source_id
+        assert (
+            client.get(source_url, params={"session_id": sid}).json()["content"]
+            == data.chunks[1].content
+        )
+        assert any(
+            "questions.answer" in s and "questions.explanation" in s for s in sql
+        )
+    finally:
+        event.remove(pg_room.engine, "before_cursor_execute", record)
+
+
+def test_http_restart_at_both_interrupts(pg_room, pg_run):
+    from app.classroom.runner import apply_action, apply_submission
+
+    password = uuid4().hex
+    with Session(pg_room.engine) as db, db.begin():
+        user = db.get(User, db.get(ClassroomSession, UUID(pg_room.sid)).user_id)
+        user.username = "resume"
+        user.password_hash = hash_password(password)
+    path = ROOMS + pg_room.sid
+
+    @asynccontextmanager
+    async def factory(engine, room):
+        async with pg_room.open() as (graph, _, _):
+            yield graph, 2
+
+    async def refresh(draft=None):
+        app = build_app(pg_room.engine, ORIGIN, 1, graph_factory=factory)
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app),
+                base_url=ORIGIN,
+                headers={"origin": ORIGIN},
+            ) as client,
+        ):
+            assert (
+                await client.post(
+                    "/api/auth/login", json=dict(username="resume", password=password)
+                )
+            ).status_code == 204
+            if draft is not None:
+                assert (
+                    await client.put(path + "/draft", json={"answers": draft})
+                ).status_code == 204
+            response = await client.get(path)
+            assert response.status_code == 200
+            return response.json()
+
+    async def run():
+        async with pg_room.open() as (graph, _, _):
+            await pg_room.start(graph)
+        first = await refresh()
+        assert first["messages"] and first["progress"]["taught_kps"] == ["kp1"]
+        assert await refresh() == first
+        async with pg_room.open() as (graph, _, _):
+            quiz = (await apply_action(graph, pg_room.sid, {"type": "quiz"})).values
+        answers = {quiz["quiz_draft"][0]["id"]: "B"}
+        paper = await refresh(answers)
+        assert (
+            paper["quiz"]["id"] == quiz["quiz_id"] and paper["draft_answers"] == answers
+        )
+        assert await refresh() == paper
+        async with pg_room.open() as (graph, _, _):
+            result = (
+                await apply_submission(
+                    graph, pg_room.sid, dict(request_id="final", answers=answers)
+                )
+            ).values
+        review = await refresh()
+        assert review["submission"]["id"] == result["submission_id"]
+        assert await refresh() == review
+
+    pg_run(run())
+
+
+def test_detail_before_first_checkpoint(students, pg_room, monkeypatch):
+    from app.classroom import runner
+
+    _, client, _, base = students
+    release = False
+    original = runner.start_classroom
+
+    async def gated(*args, **kwargs):
+        while not release:
+            await asyncio.sleep(0.01)
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(runner, "start_classroom", gated)
+    sid = client.post(base).json()["session_id"]
+    try:
+        view = client.get(ROOMS + sid).json()
+        assert view["operation"]["action"] == "start"
+        assert view["session"]["display_stage"] == "讲解中"
+        assert view["progress"]["next_segment"] == 1
+        assert (
+            view["messages"]
+            == view["progress"]["taught_kps"]
+            == view["suggestions"]
+            == []
+        )
+    finally:
+        release = True
+    wait_op(pg_room, sid)

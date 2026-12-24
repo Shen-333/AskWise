@@ -62,6 +62,7 @@ def build_app(
     app.include_router(auth.router)
     app.include_router(courses.router)
     app.include_router(sessions.router)
+    app.include_router(sessions.chunks)
     return app
 
 

@@ -128,14 +128,22 @@ class Operations:
             )
             if existing:
                 return existing
-            if db.get(ClassroomSession, room.id).status != "active":
-                raise ApiError("stage_not_allowed")
-            if db.scalar(
-                select(Operation.id).where(
-                    Operation.session_id == room.id, Operation.status == "running"
-                )
-            ):
-                raise ApiError("operation_in_progress")
+            self._check_idle(db, room)
+
+    def require_idle(self, room):
+        with Session(self.engine) as db:
+            self._check_idle(db, room)
+
+    @staticmethod
+    def _check_idle(db, room):
+        if db.get(ClassroomSession, room.id).status != "active":
+            raise ApiError("stage_not_allowed")
+        if db.scalar(
+            select(Operation.id).where(
+                Operation.session_id == room.id, Operation.status == "running"
+            )
+        ):
+            raise ApiError("operation_in_progress")
 
     def _insert(self, room, request_id, action, oid):
         with Session(self.engine) as db:
