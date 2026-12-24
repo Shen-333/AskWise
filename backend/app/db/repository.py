@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy import Connection, Engine, func, select
 from sqlalchemy.orm import Session
 
+from app.classroom.grading import validate_answers
 from app.classroom.state import ClassroomState
 from app.db.models import (
     ClassroomMessage,
@@ -336,6 +337,36 @@ class ClassroomRepository:
                 stage="QUIZZING",
             )
 
+    @staticmethod
+    def _draft_quiz(db: Session, room: ClassroomSession, state: ClassroomState) -> UUID:
+        """不能只依赖检查点阶段，业务提交可能已经成功。"""
+        if state.get("stage") != "QUIZZING" or not state.get("quiz_id"):
+            raise ValueError("仅答题阶段可以访问草稿")
+        quiz_id = db.scalar(
+            select(Quiz.id)
+            .outerjoin(Submission, Submission.quiz_id == Quiz.id)
+            .where(
+                Quiz.session_id == room.id,
+                Quiz.id == UUID(state["quiz_id"]),
+                Submission.id.is_(None),
+            )
+        )
+        if quiz_id is None:
+            raise ValueError("测验不属于当前课堂或已经交卷")
+        return quiz_id
+
+    def save_draft(self, state: ClassroomState, answers: dict[str, str]) -> None:
+        """替换整份草稿。与交卷共用课堂锁，防止晚到的草稿覆盖已提交状态。"""
+        with self._transaction(state) as (db, room):
+            quiz_id = self._draft_quiz(db, room, state)
+            validate_answers(self._questions(db, quiz_id), answers)
+            room.draft_answers = dict(answers)
+
+    def load_draft(self, state: ClassroomState) -> dict[str, str]:
+        with self._transaction(state) as (db, room):
+            self._draft_quiz(db, room, state)
+            return dict(room.draft_answers)
+
     def save_submission(self, state: ClassroomState):
         op = state["submission_request_id"]
         with self._transaction(state) as (db, room):
@@ -362,6 +393,7 @@ class ClassroomRepository:
                     result=result,
                 )
                 db.add(saved)
+                room.draft_answers = {}
                 db.flush()
             return dict(
                 quiz_draft=self._questions(db, quiz.id, review=True),

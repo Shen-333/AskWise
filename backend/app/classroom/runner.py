@@ -115,6 +115,8 @@ async def _run(
         "quiz": "generate_quiz",
         "submit": "grade",
     }.get(action)
+    if graph_input is None:
+        node = "resume_save"
     with log_context(session_id=session_id, trace_id=uuid4().hex, node=node):
         async for mode, chunk in graph.astream(
             graph_input, config, stream_mode=["updates", "custom"]
@@ -128,6 +130,21 @@ async def _run(
                     continue
                 on_update(node, update)
     return await graph.aget_state(config)
+
+
+async def resume_pending_save(
+    graph: CompiledStateGraph,
+    session_id: str,
+    on_update: UpdateCallback | None = None,
+) -> StateSnapshot:
+    """恢复尚未推进检查点的保存节点，不重新发送学生动作或分配操作 ID。"""
+    snapshot = await read_snapshot(graph, session_id)
+    if pending_interrupts(snapshot) or snapshot.next not in {
+        ("save_quiz",),
+        ("save_submission",),
+    }:
+        raise ActionRejectedError("当前没有待恢复的保存节点")
+    return await _run(graph, session_id, None, on_update)
 
 
 async def start_classroom(

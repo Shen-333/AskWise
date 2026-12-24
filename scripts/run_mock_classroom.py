@@ -32,6 +32,7 @@ from app.classroom.runner import (
     classroom_stage,
     pending_interrupts,
     read_snapshot,
+    resume_pending_save,
     start_classroom,
 )
 
@@ -227,6 +228,7 @@ def create_demo_room(engine, username):
     """使用已入库的演示课，禁止隐式创建账号或改写已有课堂。"""
     from sqlalchemy import select
     from sqlalchemy.orm import Session
+
     from app.db.models import ClassroomSession, Course, CourseVersion, User
 
     with Session(engine) as db, db.begin():
@@ -257,6 +259,7 @@ def create_demo_room(engine, username):
 
 async def run_postgres(args: argparse.Namespace) -> None:
     from sqlalchemy import create_engine
+
     from app.config import settings
 
     engine = create_engine(settings.database_url)
@@ -313,6 +316,8 @@ async def run_persistent(args: argparse.Namespace, engine) -> None:
                 f"恢复课堂 {args.resume}，阶段 {classroom_stage(snapshot)}，"
                 f"下一讲 {snapshot.values.get('next_segment')}"
             )
+            if snapshot.next and not pending_interrupts(snapshot):
+                snapshot = await resume_pending_save(graph, args.resume, print_update)
             await drive(
                 graph,
                 args.resume,

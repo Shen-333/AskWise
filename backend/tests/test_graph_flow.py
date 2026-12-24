@@ -187,9 +187,7 @@ async def test_rebuilt_graph_selects_quiz_at_action_time(continue_first):
         SEGMENT_KPS,
         checkpointer=saver,
     )
-    snapshot = await start_classroom(
-        graph, "s4", "course-1", "v1", TOTAL_SEGMENTS
-    )
+    snapshot = await start_classroom(graph, "s4", "course-1", "v1", TOTAL_SEGMENTS)
     assert snapshot.values["next_segment"] == 2
     assert models.lecturer.call_count == 1
 
@@ -219,3 +217,44 @@ async def test_rebuilt_graph_selects_quiz_at_action_time(continue_first):
     assert rebuilt_models.examiner.call_count == 1
     assert rebuilt_models.lecturer.call_count == int(continue_first)
     assert models.lecturer.call_count == 1
+
+
+def test_persistent_classroom_flow(pg_room, pg_run):
+    from app.db.models import (
+        ClassroomMessage,
+        MessageCitation,
+        Question,
+        Quiz,
+        Submission,
+    )
+
+    async def run():
+        sid = pg_room.sid
+        async with pg_room.open() as (graph, _, bots):
+            await pg_room.start(graph)
+            await apply_action(graph, sid, {"type": "ask", "text": "为什么取到梨？"})
+            await apply_action(graph, sid, {"type": "continue"})
+            quiz = await apply_action(graph, sid, {"type": "quiz"})
+            ids = [q["id"] for q in quiz.values["quiz_draft"]]
+            result = await apply_submission(
+                graph,
+                sid,
+                dict(request_id="flow", answers=dict(zip(ids, "BFC", strict=True))),
+            )
+            assert result.values["stage"] == "REVIEW"
+            assert result.values["grading_result"] == dict(
+                score=2, total=3, wrong_question_ids=[ids[1]], wrong_kps=["kp2"]
+            )
+            assert result.values["next_segment"] == 3
+            assert bots.examiner.call_count == 1
+        assert [row.message_key for row in pg_room.rows(ClassroomMessage)] == [
+            "lecture:1",
+            "ask:1",
+            "answer:1",
+            "lecture:2",
+        ]
+        assert len(pg_room.rows(MessageCitation)) == 3
+        assert [str(row.id) for row in pg_room.rows(Question)] == ids
+        assert len(pg_room.rows(Quiz)) == len(pg_room.rows(Submission)) == 1
+
+    pg_run(run())
