@@ -4,11 +4,12 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 
 from app.api.auth import Database, require_owned_session
+from app.classroom.operations import Room
 from app.db.models import ClassroomSession, Course, CourseVersion
 
 router = APIRouter(prefix="/api/sessions")
@@ -47,3 +48,48 @@ def detail(room: OwnedSession, db: Database) -> SessionDetail:
             created_at=room.created_at,
         )
     )
+
+
+class Action(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    request_id: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)
+    ]
+
+
+class Ask(Action):
+    action: Literal["ask"]
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    ]
+
+
+class Advance(Action):
+    action: Literal["start", "continue", "quiz"]
+
+
+class Submit(Action):
+    action: Literal["submit"]
+    answers: dict[str, str]
+
+
+class Accepted(BaseModel):
+    operation_id: UUID
+
+
+@router.post("/{id}/actions", status_code=202)
+async def act(
+    request: Request,
+    room: OwnedSession,
+    db: Database,
+    body: Annotated[Ask | Advance | Submit, Field(discriminator="action")],
+) -> Accepted:
+    target = Room(room.id, room.course_id, room.version_id)
+    db.close()
+    payload = body.model_dump(exclude={"action", "request_id"})
+    if body.action != "submit":
+        payload["type"] = body.action
+    oid = await request.app.state.operations.accept(
+        target, body.request_id, body.action, payload
+    )
+    return Accepted(operation_id=oid)

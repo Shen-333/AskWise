@@ -1,5 +1,6 @@
-"""在 backend 目录运行 uvicorn app.main:create_app --factory。"""
+"""在 backend 目录运行 uvicorn app.main:create_app --factory --loop asyncio:SelectorEventLoop。"""
 
+from contextlib import asynccontextmanager
 from datetime import timedelta
 
 from fastapi import FastAPI, Request
@@ -7,14 +8,33 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy import Engine, create_engine
 
 from app.api import auth, courses, sessions
+from app.classroom.operations import Operations, open_graph
 from app.core.errors import ApiError, error_response
 
 
-def build_app(engine: Engine, site_origin: str, session_ttl_hours: int) -> FastAPI:
+def build_app(
+    engine: Engine,
+    site_origin: str,
+    session_ttl_hours: int,
+    *,
+    graph_factory=open_graph,
+) -> FastAPI:
     site_origin = site_origin.rstrip("/")
     if not site_origin.startswith(("http://", "https://")) or session_ttl_hours <= 0:
         raise ValueError("请检查 SITE_ORIGIN 和 SESSION_TTL_HOURS")
-    app = FastAPI()
+    operations = Operations(engine, graph_factory)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        if engine is not None:
+            await operations.recover()
+        try:
+            yield
+        finally:
+            await operations.close()
+
+    app = FastAPI(lifespan=lifespan)
+    app.state.operations = operations
     app.state.engine = engine
     app.state.site_origin = site_origin
     app.state.ttl = timedelta(hours=session_ttl_hours)

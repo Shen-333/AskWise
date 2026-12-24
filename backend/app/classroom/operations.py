@@ -1,0 +1,272 @@
+"""单 worker 调度。只在受理动作时持锁，模型执行期间以数据库 running 标志互斥。"""
+
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from uuid import UUID, uuid4
+from weakref import WeakValueDictionary
+
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.classroom import runner
+from app.classroom.grading import validate_answers
+from app.classroom.graph import build_graph
+from app.classroom.lecture import LectureResources
+from app.classroom.prompts.assistant import Summary
+from app.classroom.schemas import QuizOutput
+from app.core.errors import ApiError
+from app.db.models import ClassroomOperation as Operation
+from app.db.models import ClassroomSession, CourseVersion, Quiz, Submission
+from app.db.repository import ClassroomRepository
+from app.llm.client import ModelClient, new_llm
+from app.rag.ingest import load_course
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Room:
+    id: UUID
+    course_id: UUID
+    version_id: UUID
+
+
+def real_graph(engine, room, saver):
+    with Session(engine) as db:
+        version = db.get(CourseVersion, room.version_id)
+        folder = Path(version.source_path).parent.name
+    data = load_course(Path(__file__).resolve().parents[3] / "courses" / folder)
+    if (data.course_id, data.version_id) != (room.course_id, room.version_id):
+        raise ValueError("课堂教材版本不匹配")
+    model = new_llm()
+    codes = [kp.id for kp in data.course.knowledge_points]
+    graph = build_graph(
+        ModelClient(model, "lecturer", 600),
+        ModelClient(model, "assistant", 400),
+        ModelClient(model, "examiner", 1800, schema=QuizOutput),
+        codes,
+        saver,
+        lecture_resources=LectureResources(data),
+        repository=ClassroomRepository(engine),
+        summarizer=ModelClient(model, "summary", 200, schema=Summary),
+    )
+    return graph, len(codes)
+
+
+@asynccontextmanager
+async def open_graph(engine, room):
+    url = engine.url.set(drivername="postgresql").render_as_string(hide_password=False)
+    async with AsyncPostgresSaver.from_conn_string(url) as saver:
+        yield await asyncio.to_thread(real_graph, engine, room, saver)
+
+
+def check_action(snapshot, action, payload):
+    """返回是否继续执行上次失败的节点。只允许原动作、原内容重试。"""
+    state = snapshot.values
+    if not runner.pending_interrupts(snapshot):
+        if not state and action == "start":
+            return False
+        node = snapshot.next
+        if node == ("lecture",):
+            expected = "start" if not state.get("taught_kps") else "continue"
+            if action == expected:
+                return True
+        if action == "ask" and node == ("answer",) and state.get("action") == payload:
+            return True
+        if action == "quiz" and node in (("generate_quiz",), ("save_quiz",)):
+            return True
+        if (
+            action == "submit"
+            and node in (("grade",), ("save_submission",))
+            and payload["answers"] == state.get("submitted_answers")
+        ):
+            return True
+        raise ApiError("stage_not_allowed")
+    stage = state.get("stage")
+    if stage == "QUIZZING" and action == "submit":
+        try:
+            validate_answers(state["quiz_draft"], payload["answers"])
+        except ValueError as exc:
+            raise ApiError("invalid_request") from exc
+        return False
+    if stage == "AWAITING_ACTION":
+        if (
+            action == "ask"
+            or (
+                action == "continue"
+                and state["next_segment"] <= state["total_segments"]
+            )
+            or (action == "quiz" and state["taught_kps"])
+        ):
+            return False
+    raise ApiError("stage_not_allowed")
+
+
+class Operations:
+    def __init__(self, engine, factory=open_graph):
+        self.engine = engine
+        self.factory = factory
+        self.locks = WeakValueDictionary()
+        self.tasks = set()
+
+    def lock(self, sid):
+        return self.locks.setdefault(sid, asyncio.Lock())
+
+    def _lookup(self, room, request_id):
+        with Session(self.engine) as db:
+            existing = db.scalar(
+                select(Operation.id).where(
+                    Operation.session_id == room.id, Operation.request_id == request_id
+                )
+            )
+            if existing:
+                return existing
+            if db.get(ClassroomSession, room.id).status != "active":
+                raise ApiError("stage_not_allowed")
+            if db.scalar(
+                select(Operation.id).where(
+                    Operation.session_id == room.id, Operation.status == "running"
+                )
+            ):
+                raise ApiError("operation_in_progress")
+
+    def _insert(self, room, request_id, action, oid):
+        with Session(self.engine) as db:
+            db.add(
+                Operation(
+                    id=oid,
+                    session_id=room.id,
+                    request_id=request_id,
+                    action=action,
+                    status="running",
+                )
+            )
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                existing = self._lookup(room, request_id)
+                if not existing:
+                    raise
+                return existing
+
+    async def accept(self, room, request_id, action, payload):
+        async with self.lock(room.id):
+            existing = await asyncio.to_thread(self._lookup, room, request_id)
+            if existing:
+                return existing
+            async with self.factory(self.engine, room) as (graph, _):
+                snap = await runner.read_snapshot(graph, str(room.id))
+                retry = check_action(snap, action, payload)
+            oid = uuid4()
+            existing = await asyncio.to_thread(
+                self._insert, room, request_id, action, oid
+            )
+            if existing:
+                return existing
+            self.schedule(room, oid, action, payload, retry)
+            return oid
+
+    def schedule(self, room, oid, action, payload, retry=False):
+        task = asyncio.create_task(self._execute(room, oid, action, payload, retry))
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
+    def _finish(self, oid, status):
+        with Session(self.engine) as db, db.begin():
+            db.execute(
+                update(Operation).where(Operation.id == oid).values(status=status)
+            )
+
+    async def _execute(self, room, oid, action, payload, retry):
+        status = "failed"
+        sid = str(room.id)
+        try:
+            async with self.factory(self.engine, room) as (graph, total):
+                if retry:
+                    snap = await runner.retry_pending_node(graph, sid)
+                elif action == "start":
+                    snap = await runner.start_classroom(
+                        graph, sid, str(room.course_id), str(room.version_id), total
+                    )
+                elif action == "submit":
+                    snap = await runner.apply_submission(
+                        graph, sid, dict(payload, request_id=str(oid))
+                    )
+                else:
+                    snap = await runner.apply_action(graph, sid, payload)
+                if not snap.values.get("quiz_error"):
+                    status = "completed"
+        except Exception as exc:
+            logger.error("课堂操作失败 op=%s error=%s", oid, type(exc).__name__)
+        finally:
+            await asyncio.to_thread(self._finish, oid, status)
+
+    async def close(self):
+        tasks = list(self.tasks)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    def _interrupted(self):
+        with Session(self.engine) as db, db.begin():
+            db.execute(
+                update(Operation)
+                .where(Operation.status == "running")
+                .values(status="failed")
+            )
+            rows = db.execute(
+                select(
+                    ClassroomSession.id,
+                    ClassroomSession.course_id,
+                    ClassroomSession.version_id,
+                )
+                .join(Operation)
+                .where(
+                    ClassroomSession.status == "active", Operation.status == "failed"
+                )
+                .distinct()
+            )
+            return [Room(*row) for row in rows]
+
+    def _matches(self, room, snap):
+        state = snap.values
+        if (
+            state.get("session_id"),
+            state.get("course_id"),
+            state.get("version_id"),
+        ) != tuple(map(str, (room.id, room.course_id, room.version_id))):
+            return False
+        with Session(self.engine) as db:
+            quiz = db.scalar(select(Quiz).where(Quiz.session_id == room.id))
+            if snap.next == ("save_quiz",):
+                return quiz is not None and quiz.op_id == state.get("quiz_op_id")
+            if (
+                snap.next == ("save_submission",)
+                and quiz
+                and str(quiz.id) == state.get("quiz_id")
+            ):
+                return (
+                    db.scalar(
+                        select(Submission.id).where(
+                            Submission.quiz_id == quiz.id,
+                            Submission.op_id == state.get("submission_request_id"),
+                        )
+                    )
+                    is not None
+                )
+            return False
+
+    async def recover(self):
+        for room in await asyncio.to_thread(self._interrupted):
+            async with self.factory(self.engine, room) as (graph, _):
+                snap = await runner.read_snapshot(graph, str(room.id))
+                if not runner.pending_interrupts(snap) and await asyncio.to_thread(
+                    self._matches, room, snap
+                ):
+                    await runner.resume_pending_save(graph, str(room.id))

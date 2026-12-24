@@ -3,6 +3,8 @@
 from fastapi.responses import JSONResponse
 
 ERRORS = {
+    "stage_not_allowed": (409, "当前阶段不允许此操作"),
+    "operation_in_progress": (409, "课堂正在处理中，请稍后再试"),
     "course_not_found": (404, "课程不存在或尚未发布"),
     "active_session_exists": (409, "已有未结束的课堂，请继续学习"),
     "invalid_credentials": (401, "账号或密码错误"),

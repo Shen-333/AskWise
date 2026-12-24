@@ -115,3 +115,57 @@ def test_resume_after_committed_write(pg_room, pg_run, node):
                 await resume_pending_save(graph, sid)
 
     pg_run(run())
+
+
+@pytest.mark.parametrize(
+    "node,stage", [("save_quiz", "QUIZZING"), ("save_submission", "REVIEW")]
+)
+def test_lifespan_reconciles_committed_save(pg_room, pg_run, node, stage):
+    from contextlib import asynccontextmanager
+    from uuid import UUID
+
+    from sqlalchemy.orm import Session
+
+    from app.db.models import ClassroomOperation
+    from app.main import build_app
+
+    async def run():
+        sid = pg_room.sid
+        async with pg_room.open(fail_after=node) as (graph, _, _):
+            await pg_room.start(graph)
+            if node == "save_quiz":
+                with pytest.raises(RuntimeError, match="after commit"):
+                    await apply_action(graph, sid, {"type": "quiz"})
+            else:
+                await apply_action(graph, sid, {"type": "quiz"})
+                with pytest.raises(RuntimeError, match="after commit"):
+                    await apply_submission(
+                        graph, sid, {"request_id": uuid4().hex, "answers": {}}
+                    )
+        with Session(pg_room.engine) as db, db.begin():
+            db.add(
+                ClassroomOperation(
+                    session_id=UUID(sid),
+                    request_id="interrupted",
+                    action="quiz" if node == "save_quiz" else "submit",
+                    status="running",
+                )
+            )
+        before = [pg_room.rows(t) for t in (Quiz, Question, Submission)]
+
+        @asynccontextmanager
+        async def factory(engine, room):
+            async with pg_room.open() as (graph, _, bots):
+                yield graph, 2
+                assert bots.examiner.call_count == 0
+
+        app = build_app(pg_room.engine, "http://localhost", 1, graph_factory=factory)
+        for _ in range(2):
+            async with app.router.lifespan_context(app):
+                assert pg_room.rows(ClassroomOperation)[0].status == "failed"
+                async with pg_room.open() as (graph, _, _):
+                    snap = await read_snapshot(graph, sid)
+                    assert snap.values["stage"] == stage
+                assert [pg_room.rows(t) for t in (Quiz, Question, Submission)] == before
+
+    pg_run(run())

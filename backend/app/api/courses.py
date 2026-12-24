@@ -1,15 +1,23 @@
 """课程目录及开课入口。只有已发布版本可供新课堂使用。"""
 
+from asyncio import to_thread
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.auth import CurrentUser, Database
+from app.classroom.operations import Room
 from app.core.errors import ApiError
-from app.db.models import ClassroomSession, Course, CourseVersion, KnowledgePoint
+from app.db.models import (
+    ClassroomOperation,
+    ClassroomSession,
+    Course,
+    CourseVersion,
+    KnowledgePoint,
+)
 
 router = APIRouter(prefix="/api/courses")
 PUBLISHED_VERSION = "v2"
@@ -71,7 +79,15 @@ def courses(user: CurrentUser, db: Database) -> list[CourseCard]:
 
 
 @router.post("/{course_id}/sessions", status_code=201)
-def create_session(course_id: UUID, user: CurrentUser, db: Database) -> SessionRef:
+async def create_session(
+    request: Request, course_id: UUID, user: CurrentUser, db: Database
+) -> SessionRef:
+    room, oid = await to_thread(_create_room, db, user.id, course_id)
+    request.app.state.operations.schedule(room, oid, "start", {})
+    return SessionRef(session_id=room.id)
+
+
+def _create_room(db, user_id, course_id):
     version_id = db.scalar(
         select(CourseVersion.id).where(
             CourseVersion.course_id == course_id,
@@ -83,10 +99,21 @@ def create_session(course_id: UUID, user: CurrentUser, db: Database) -> SessionR
     session_id = uuid4()
     db.add(
         ClassroomSession(
-            id=session_id, user_id=user.id, course_id=course_id, version_id=version_id
+            id=session_id, user_id=user_id, course_id=course_id, version_id=version_id
         )
     )
+    oid = uuid4()
     try:
+        db.flush()
+        db.add(
+            ClassroomOperation(
+                id=oid,
+                session_id=session_id,
+                request_id=str(oid),
+                action="start",
+                status="running",
+            )
+        )
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -94,7 +121,7 @@ def create_session(course_id: UUID, user: CurrentUser, db: Database) -> SessionR
         if getattr(diag, "constraint_name", None) != "one_active_session_per_course":
             raise
         raise ApiError("active_session_exists") from exc
-    return SessionRef(session_id=session_id)
+    return Room(session_id, course_id, version_id), oid
 
 
 @router.get("/{course_id}/sessions/current")
