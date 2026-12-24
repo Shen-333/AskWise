@@ -78,6 +78,11 @@ def select_samples(archive):
                 continue
             refs = {ref["number"]: ref["chunk_id"] for ref in msg["citations"]}
             for pos, line, nums in statements(msg["text"]):
+                if archive.get("version") == "v2" and re.search(
+                    r"[?？](?:[\s*]|\[\d+\])*$", line
+                ):
+                    stats["问句"] += 1
+                    continue
                 add(
                     "C",
                     (sid, msg["id"], pos),
@@ -93,6 +98,7 @@ def select_samples(archive):
 
 
 def report(archive, path):
+    version = archive.get("version", "v1")
     selected = select_samples(archive)
     rows = archive["rounds"]
     s = selected["stats"]
@@ -102,7 +108,7 @@ def report(archive, path):
     lines = [
         "# 两讲后测验与讲解引用抽检",
         "",
-        f"课程 python-list-dict · v1 · {archive['version_id']}。共 {len(rows)} 轮。详见[原始记录、提示词哈希和调用明细](sampling-v1.json)。",
+        f"课程 python-list-dict · {version} · {archive['version_id']}。共 {len(rows)} 轮。详见[原始记录、提示词哈希和调用明细](sampling-{version}.json)。",
         "",
         "## 采样规则",
         "",
@@ -117,6 +123,11 @@ def report(archive, path):
         "## 调用记录",
         "",
     ]
+    if version == "v2":
+        lines[8:8] = [
+            f"本版排除带编号的问句 {s['问句']} 条。此前[试采](sampling-v2-trial.json)发现列表方法拼写与参数数量问题，增加静态校验后重新采集，试采未并入本批。",
+            "",
+        ]
     for model in sorted({e["model"] for e in calls}):
         subset = [e for e in calls if e["model"] == model]
         lines.append(

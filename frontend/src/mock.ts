@@ -1,3 +1,4 @@
+import demoQuiz from "../../courses/python-list-dict-v2/mock-quiz.json";
 import type {
   Action,
   Answers,
@@ -93,118 +94,29 @@ const revisedLessons = revisedSections.map((section, i) => {
   return (
     intro.trim() +
     code(snippet) +
-    explanation +
-    "\n\n预期输出：" +
+    "预期输出：" +
     outputs[i] +
+    "\n\n" +
+    explanation +
     "\n\n**想一想**　" +
     thought
   );
 });
-const bank = [
-  [
-    "kp1",
-    "清单中 items[1] 的值是什么？",
-    ["苹果", "梨", "桃", "发生错误"],
-    "B",
-    "列表从 0 开始编号，下标 1 取第二个元素梨。",
-  ],
-  [
-    "kp2",
-    "append 会把新元素添加到列表末尾。",
-    ["正确", "错误"],
-    "T",
-    "append 在末尾追加元素，已有元素的位置保持不变。",
-  ],
-  [
-    "kp2",
-    "在苹果、梨之后追加桃，最后一个元素是什么？",
-    ["苹果", "梨", "桃", "空列表"],
-    "C",
-    "追加后桃在最后一个位置。",
-  ],
-  [
-    "kp1",
-    "列表的第一个下标是 1。",
-    ["正确", "错误"],
-    "F",
-    "列表从 0 开始编号。",
-  ],
-  [
-    "kp1",
-    "哪个下标能取到第一个元素？",
-    ["2", "1", "0", "3"],
-    "C",
-    "第一个元素的下标为 0。",
-  ],
-  [
-    "kp1",
-    "清单为苹果、梨。要取梨，items[___] 的空里应填哪个下标？只填一位数字。",
-    [],
-    "1",
-    "从 0 开始，第二个位置的下标为 1。",
-  ],
-  [
-    "kp3",
-    '字典中 "002" 对应小雨。哪个表达式可以取到她的姓名？',
-    ["students[2]", 'students["小雨"]', 'students["002"]', "students[0]"],
-    "C",
-    "按字符串学号查姓名。",
-  ],
-  [
-    "kp3",
-    "students 是字典必须使用的名字。",
-    ["正确", "错误"],
-    "F",
-    "这是变量名，改名时要同时修改定义和读取。",
-  ],
-  [
-    "kp3",
-    '小林的学号是 001，小雨的学号是 002。用 students["___"] 查询小雨，只填三位学号。',
-    [],
-    "002",
-    "字符串键保留前导零。",
-  ],
-  [
-    "kp4",
-    "把已有学号对应的姓名改为小宇，记录总数会增加。",
-    ["正确", "错误"],
-    "F",
-    "已有键赋值只更新原值。",
-  ],
-  [
-    "kp5",
-    "按到场顺序保存学号，应该选哪一种结构？",
-    ["列表", "整数", "浮点数", "布尔值"],
-    "A",
-    "列表能按位置保存和读取学号。",
-  ],
-] as const;
-function paper(count: number, short: boolean): Question[] {
-  const plans = [
-    [0, 3, 5],
-    [0, 1, 2, 5],
-    [0, 1, 6, 7, 8],
-    [0, 1, 6, 9, 8],
-    [0, 1, 10, 9, 8],
-  ];
-  return (short ? [0] : plans[count - 1]).map((i, index) => {
-    const [kp_id, stem, choices] = bank[i];
-    return {
-      id: "q" + i,
-      seq: index + 1,
-      type:
-        choices.length === 0
-          ? "fill_blank"
-          : choices.length === 2
-            ? "true_false"
-            : "single_choice",
-      kp_id,
-      stem,
-      options: choices.map((text, n) => ({
-        text,
-        id: (choices.length === 2 ? "TF" : "ABCD")[n],
-      })),
-    };
+const bank: Record<
+  string,
+  (typeof demoQuiz.questions)[keyof typeof demoQuiz.questions]
+> = demoQuiz.questions;
+function paper(count: number, short: boolean, legacy: boolean): Question[] {
+  const ids = short
+    ? ["q0"]
+    : legacy
+      ? count === 1
+        ? ["q0", "q3", "q4"]
+        : ["q0", "q1", "q2"]
+      : demoQuiz.plans[count - 1];
+  return ids.map((id, index) => {
+    const { kp_id, stem, type, options } = bank[id];
+    return { id, seq: index + 1, kp_id, stem, type, options };
   });
 }
 const wait = (ms = 240) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -399,7 +311,7 @@ export const mock = {
         r.quiz = {
           id: uid(),
           origin: short ? "preset" : "mock",
-          questions: paper(n, short),
+          questions: paper(n, short, r.session.version_id === "v1"),
         };
         await message(
           "examiner",
@@ -413,9 +325,9 @@ export const mock = {
       } else if (action === "submit" && r.quiz && !r.submission) {
         let score = 0;
         for (const q of r.quiz.questions) {
-          const item = bank[Number(q.id.slice(1))];
-          q.answer = item[3];
-          q.explanation = item[4];
+          const item = bank[q.id];
+          q.answer = item.answer;
+          q.explanation = item.explanation;
           if (q.answer === r.draft_answers[q.id]?.trim()) score++;
         }
         r.submission = { score, total: r.quiz.questions.length };

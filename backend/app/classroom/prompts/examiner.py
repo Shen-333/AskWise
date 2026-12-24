@@ -11,12 +11,12 @@ def examiner_prompt(points, confusion, sources, types=None):
         rule = (
             f"按以下顺序生成{len(types)}道不重复的题：{','.join(types)}。"
             f"必须覆盖最新讲段 {list(points)[-1]}。"
-            "每个有资料的已讲知识点尽量至少一题。示例须自包含且只用一个 python 围栏，先定义再使用，题干打印次数与代码一致。"
+            "每个有资料的已讲知识点尽量至少一题。示例须自包含且只用一个 python 围栏，先定义再使用，输出题必须有 print，题干打印次数与代码一致。禁止用分号将多行代码挤成一行。"
         )
     if types and "fill_blank" in types:
         rule += (
             "fill_blank 只填一处，用三个下划线 ___ 标记，options 必须是空数组，answer 为唯一可确定的短字符串。"
-            "题干限定答案形式，字符串引号放在空外。例如仅填列表下标数字，不接受任意表达式。"
+            "题干限定答案形式，字符串引号放在空外。列表插入必须保留两个参数，如 items.insert(___, '桃')，追加用 append。例如仅填列表下标数字，不接受任意表达式。"
         )
     context = {
         "已讲知识点": points,

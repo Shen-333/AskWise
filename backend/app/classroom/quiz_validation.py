@@ -73,6 +73,15 @@ def paper_types(count: int, *, blank: bool = True) -> list[str]:
 
 def check_code(stem: str):
     """仅检查本课的直线示例，不执行代码，不推断分支的输出。"""
+    if re.search(r";\s*(if|for|while)\s", stem):
+        raise OutputError("复合语句需要单独换行")
+    for name, params in re.findall(r"\.(insert|append|app)\(([^()]*)\)", stem):
+        try:
+            call = ast.parse(f"f({params})", mode="eval").body
+        except SyntaxError as exc:
+            raise OutputError("方法参数格式错误") from exc
+        if name == "app" or len(call.args) != {"insert": 2, "append": 1}[name]:
+            raise OutputError("列表方法或参数个数错误")
     blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", stem, re.S)
     if not blocks:
         lines = [
@@ -114,6 +123,8 @@ def check_code(stem: str):
                 and getattr(node.value.func, "id", None) == "print"
             ):
                 prints += 1
+        if not prints and "输出" in stem:
+            raise OutputError("输出题未提供打印语句")
         if len(blocks) == 1:
             for digit in re.findall(
                 r"第([一二三四五1-5])次\s*(?:打印|输出|print)", stem

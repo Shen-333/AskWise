@@ -1,0 +1,375 @@
+{
+  "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+  "rounds": [
+    {
+      "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+      "started": "2026-12-24T19:38:08.331488+08:00",
+      "model": "deepseek-flash",
+      "prompts": {
+        "lecturer.py": "982f6cbf2f267f0909b4a94f99a04f0f3b635280d1970f24ce54fd14b30b5682",
+        "examiner.py": "8a82d4ae39f2509fec5889c1805c2f4ae3cafb5dc752bad83ef4d18797bdbe24"
+      },
+      "messages": [
+        {
+          "id": "d170ba89-ab08-44ea-b6de-c51c16ee9a7b",
+          "role": "lecturer",
+          "text": "先预测：`items = [\"苹果\", \"梨\"]` 后，`print(items[1])` 和 `print(items[0])` 分别会输出什么？\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\n第 1 行，`items` 是变量名，等号 `=` 把右侧列表赋给它；方括号 `[]` 创建列表，逗号分隔元素，两个字符串是元素 [2]。第 2、3 行，`print()` 输出方括号取值结果；`items[1]` 的索引 `1` 表示从 0 数起的第二个位置，`items[0]` 的索引 `0` 表示第一个位置 [2]。\n\n预期输出\n梨\n苹果\n\n误区：索引从 0 开始，所以 `items[1]` 不是第一个元素，而是第二个元素 [2]。\n\n补充：空列表写作 `[]`，直接读取 `items[0]` 会引发 `IndexError`；可先用 `if items:` 判断是否为空 [1]。非空也只保证第一个位置存在，取第二个元素还要确认列表至少有两个元素 [1]。\n\n思考：为什么 `items[1]` 取到的是梨？",
+          "origin": "model",
+          "kp_id": "kp1",
+          "citations": [
+            {
+              "number": 2,
+              "chunk_id": "1ae4ad64-10d0-5c16-ae91-64b8a028a0ba",
+              "heading_path": "列表的创建与索引"
+            },
+            {
+              "number": 1,
+              "chunk_id": "2d0f6b62-af29-5a47-b8ee-bbd3cf15ba88",
+              "heading_path": "列表的创建与索引"
+            }
+          ]
+        },
+        {
+          "id": "5a541129-b0cf-4317-a2c0-3e58bc3c8edc",
+          "role": "lecturer",
+          "text": "先预测：执行下面代码后，`print(items)` 会显示什么？桃会在哪个位置？\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.append(\"桃\")\nprint(items)\n```\n\n逐行说明：`items` 首次被赋值为列表 `[\"苹果\", \"梨\"]`，方括号表示列表，逗号分隔元素；`items.append(\"桃\")` 中的点表示调用 `items` 这个列表的 `append` 方法，括号里的 `\"桃\"` 是要追加的水果，它会在末尾追加并保持苹果、梨的位置不变，`\n\n`append` 已经修改了原来的列表，所以下一行直接打印 `items` 就能看到变化 [1]。预期输出： ['苹果', '梨', '桃'] [1]。\n\n误区：不要以为 `append` 会新建列表或返回新列表；它直接修改原列表，桃排在第三而不是第二位 [1]。\n\n其余补充：`insert(1, \"桃\")` 可把桃插到第二位，第一个参数是索引、第二个是要插入的值，原来的梨会后移；还可按索引赋值修改、用 `del` 删除 [2]。\n\n思考题：`append` 和 `insert` 有什么区别？",
+          "origin": "model",
+          "kp_id": "kp2",
+          "citations": [
+            {
+              "number": 1,
+              "chunk_id": "7d59fc89-4b6f-5e20-9cce-bd910bec9260",
+              "heading_path": "列表的修改"
+            },
+            {
+              "number": 2,
+              "chunk_id": "62b638bb-4ed5-5fe5-ac3b-517c55a7720c",
+              "heading_path": "列表的修改"
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "type": "fill_blank",
+          "stem": "要使用 insert 方法将字符串 \"桃\" 插入到列表 items 的第二个位置，应写为 items.insert(___)。",
+          "options": [],
+          "answer": "1",
+          "explanation": "insert 的第一个参数是索引，第二个位置对应索引 1，因此填写 1。",
+          "kp_id": "kp2",
+          "source_ref": 1,
+          "chunk_id": "62b638bb-4ed5-5fe5-ac3b-517c55a7720c",
+          "id": "q1"
+        },
+        {
+          "type": "single_choice",
+          "stem": "执行以下代码后，输出结果是什么？\n```python\nitems = [\"苹果\", \"梨\", \"桃\"]\nitems.app(\"橙\")\n```",
+          "options": [
+            {
+              "id": "A",
+              "text": "[\"苹果\", \"梨\", \"桃\", \"橙\"]"
+            },
+            {
+              "id": "B",
+              "text": "[\"苹果\", \"橙\", \"梨\", \"桃\"]"
+            },
+            {
+              "id": "C",
+              "text": "[\"橙\", \"苹果\", \"梨\", \"桃\"]"
+            },
+            {
+              "id": "D",
+              "text": "[\"苹果\", \"梨\", \"桃\"]"
+            }
+          ],
+          "answer": "A",
+          "explanation": "append 方法将元素追加到列表末尾，因此橙被放在最后。",
+          "kp_id": "kp2",
+          "source_ref": 3,
+          "chunk_id": "7d59fc89-4b6f-5e20-9cce-bd910bec9260",
+          "id": "q2"
+        },
+        {
+          "type": "single_choice",
+          "stem": "关于列表索引，下列说法正确的是？",
+          "options": [
+            {
+              "id": "A",
+              "text": "列表的第一个元素可以通过 items[1] 获取"
+            },
+            {
+              "id": "B",
+              "text": "列表索引从 1 开始计数"
+            },
+            {
+              "id": "C",
+              "text": "使用 items[1] 可以获取列表的第二个元素"
+            },
+            {
+              "id": "D",
+              "text": "如果列表为空，访问 items[0] 不会报错"
+            }
+          ],
+          "answer": "C",
+          "explanation": "列表索引从 0 开始，items[1] 对应第二个元素；空列表访问 items[0] 会引发 IndexError。",
+          "kp_id": "kp1",
+          "source_ref": 4,
+          "chunk_id": "1ae4ad64-10d0-5c16-ae91-64b8a028a0ba",
+          "id": "q3"
+        },
+        {
+          "type": "true_false",
+          "stem": "执行代码 items = []; if items: print(items[0]) 后，会打印出列表的第一个元素。",
+          "options": [
+            {
+              "id": "T",
+              "text": "正确"
+            },
+            {
+              "id": "F",
+              "text": "错误"
+            }
+          ],
+          "answer": "F",
+          "explanation": "空列表在条件判断中为假，不会执行 if 分支，因此不会打印任何元素。",
+          "kp_id": "kp1",
+          "source_ref": 2,
+          "chunk_id": "2d0f6b62-af29-5a47-b8ee-bbd3cf15ba88",
+          "id": "q4"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2"
+      ],
+      "quiz_origin": "model",
+      "events": [
+        {
+          "ts": "2026-12-24T11:38:09.514+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "cd59350a214e48f3ab7dc8c27f45d265",
+          "node": "lecture",
+          "duration_ms": 367.45,
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-24T11:38:09.526+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "cd59350a214e48f3ab7dc8c27f45d265",
+          "node": "lecture",
+          "duration_ms": 1143.04,
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b"
+          ],
+          "top_k": 3,
+          "hit_count": 2,
+          "best_distance": 0.4193052053451538,
+          "max_score": 0.5806947946548462,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-24T11:38:11.641+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "cd59350a214e48f3ab7dc8c27f45d265",
+          "node": "lecturer",
+          "duration_ms": 2114.54,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 643,
+          "tokens_out": 273,
+          "status": "ok",
+          "purpose": "lecturer"
+        },
+        {
+          "ts": "2026-12-24T11:38:11.723+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "6884c45a49ae4de8aba6c4830527997e",
+          "node": "lecture",
+          "duration_ms": 75.82,
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 19,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-24T11:38:11.724+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "6884c45a49ae4de8aba6c4830527997e",
+          "node": "lecture",
+          "duration_ms": 77.37,
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 3,
+          "hit_count": 2,
+          "best_distance": 0.403037428855896,
+          "max_score": 0.596962571144104,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-24T11:38:13.824+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "6884c45a49ae4de8aba6c4830527997e",
+          "node": "lecturer",
+          "duration_ms": 2099.0,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 619,
+          "tokens_out": 258,
+          "status": "ok",
+          "purpose": "lecturer"
+        },
+        {
+          "ts": "2026-12-24T11:38:13.915+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "6ead3d64627a46d294760f29c3a2324e",
+          "node": "generate_quiz",
+          "duration_ms": 88.06,
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 25,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-24T11:38:13.918+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "6ead3d64627a46d294760f29c3a2324e",
+          "node": "generate_quiz",
+          "duration_ms": 90.59,
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b",
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 6,
+          "hit_count": 4,
+          "best_distance": 0.39552009105682373,
+          "max_score": 0.6044799089431763,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-24T11:38:15.937+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "eff9068e-d27d-40cf-a797-78a6ac86a37f",
+          "operation_id": null,
+          "trace_id": "6ead3d64627a46d294760f29c3a2324e",
+          "node": "examiner",
+          "duration_ms": 2018.72,
+          "model": "deepseek-flash",
+          "mode": "json",
+          "attempt": 1,
+          "tokens_in": 1183,
+          "tokens_out": 636,
+          "status": "ok",
+          "purpose": "examiner"
+        }
+      ],
+      "ended": "2026-12-24T19:38:15.939745+08:00"
+    }
+  ],
+  "version": "v2",
+  "signature": {
+    "types": [
+      "fill_blank",
+      "single_choice",
+      "single_choice",
+      "true_false"
+    ],
+    "prompts": {
+      "lecturer.py": "982f6cbf2f267f0909b4a94f99a04f0f3b635280d1970f24ce54fd14b30b5682",
+      "examiner.py": "8a82d4ae39f2509fec5889c1805c2f4ae3cafb5dc752bad83ef4d18797bdbe24"
+    }
+  },
+  "sources": {
+    "1ae4ad64-10d0-5c16-ae91-64b8a028a0ba": [
+      "列表的创建与索引",
+      "水果摊把苹果和梨依次摆上柜台。用一对方括号把它们写成列表，元素之间用逗号隔开。等号左边的 items 是这份清单的名字。读下面的代码时，先猜一猜第二行会打印什么，再看第三行。\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\nitems 是我们给列表取的变量名。等号把右侧的列表赋给它。方括号配合逗号创建列表，读取时方括号里的数字表示位置。下标从 0 开始，items[1] 取梨，items[0] 取苹果。\n\n第一行输出「梨」，第二行输出「苹果」。列表索引从 0 开始，所以 items[1] 取出第二个元素梨。可以在纸上把 0 写在苹果下面，把 1 写在梨下面。方括号里的数字就是这个位置的编号，也叫下标。取值不会把水果从清单中移走。"
+    ],
+    "2d0f6b62-af29-5a47-b8ee-bbd3cf15ba88": [
+      "列表的创建与索引",
+      "如果柜台上一个水果也没有，清单就写成空列表 `[]`。空列表没有第一个元素，直接读取 items[0] 会引发 IndexError。可以先判断列表是否为空，再决定要不要取值。\n\n```python\nitems = []\nif items:\n    print(items[0])\nelse:\n    print(\"清单为空\")\n```\n\n这里输出「清单为空」。把第一行改成只含苹果的列表，就会输出「苹果」。注意，非空只能保证第一个位置存在。要安全地取第二个元素，还要确认列表中至少有两个元素。\n\n想一想，为什么 items[1] 取到第二个水果？"
+    ],
+    "7d59fc89-4b6f-5e20-9cce-bd910bec9260": [
+      "列表的修改",
+      "水果清单原来只有苹果和梨。新增一个桃，放在最后和放在第二个位置，分别该怎么写？先看追加的情况。append 把新元素放在列表末尾，已有元素的位置保持不变。\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.append(\"桃\")\nprint(items)\n```\n\nitems.append(\"桃\") 中的点表示调用这份列表的方法，括号里是要追加的水果。append 在末尾追加，苹果和梨的位置不变。要把桃放到第二位，可以用 insert(1, \"桃\")。\n\n输出为 `['苹果', '梨', '桃']`。这次桃排第三，梨仍然排第二。append 已经修改了原来的列表，下一行直接打印 items 就能看到变化。"
+    ],
+    "62b638bb-4ed5-5fe5-ac3b-517c55a7720c": [
+      "列表的修改",
+      "换回最初的两种水果，再试一次。要把桃插到第二个位置，用 items.insert(1, \"桃\")，原来的梨会向后移动一位。insert 的第一个参数是索引，第二个参数是要插入的值。\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.insert(1, \"桃\")\nprint(items)\nitems[1] = \"橙\"\ndel items[0]\nprint(items)\n```\n\n第一次输出 `['苹果', '桃', '梨']`。接下来，按索引赋值把桃换成橙，清单仍有三项。最后用 del 删除苹果，后面的元素依次前移，第二次输出 `['橙', '梨']`。此时再读下标 1，拿到的就是梨。每次插入或删除后，都要按新的排列判断位置。\n\n想一想，append 和 insert 有什么区别？"
+    ],
+    "6be36de4-49d8-53d6-8750-1653bdf6213c": [
+      "字典的创建与取值",
+      "列表按位置取值。签到时只知道学号，怎样查到姓名？先预测下面的输出。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"002\"])\n```\n\nstudents 是我们为字典取的变量名，可以改成 classmates，赋值和读取时要一起改。等号把右侧字典赋给这个名字。花括号 {}创建字典，冒号 :连接键和值。students[\"002\"] 先找到这份字典，再用方括号按字符串键查到小雨，print 输出姓名。整数 2 与 \"002\" 是不同的键。\n\n在学生字典中，键 \"002\" 对应的值是「小雨」。引号保留学号开头的零。"
+    ],
+    "761d7c75-d143-53e5-9524-c5b130dc9cee": [
+      "字典的创建与取值",
+      "为什么学号要加引号？这里把学号当作一串字符保存，可以保留开头的两个零。整数 2 和字符串 \"002\" 是不同的键。若字典里只有上面两个字符串键，直接读 `students[2]` 会引发 KeyError。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students.get(\"003\", \"尚未登记\"))\n```\n\n这次输出「尚未登记」。学号可能缺失时，可以给 get 提供一个默认值。查询已有学号会返回姓名，查询缺失学号会返回默认值，字典中不会因此多出一条登记记录。\n\n想一想，students 可以改名吗？"
+    ],
+    "b7fc210f-aaf4-563f-834a-fe526478e054": [
+      "字典的修改",
+      "签到簿里已经有两位同学。新同学的学号是 \"003\"，姓名是「小安」。把姓名赋给这个尚不存在的键，字典就会增加一条记录。用 len 可以看到字典里有多少个键。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nstudents[\"003\"] = \"小安\"\nprint(len(students))\nstudents[\"002\"] = \"小宇\"\nprint(students[\"002\"], len(students))\ndel students[\"001\"]\nprint(len(students))\n```\n\n给新键 \"003\" 赋值会增加记录，len 统计键的个数。再给已有键 \"002\" 赋值只会更新姓名。del 删除键及对应姓名。记录数依次是 3、3、2。"
+    ],
+    "25b35e4e-047d-5f7b-b3a5-cd19bee58b3b": [
+      "字典的修改",
+      "第一行输出 3。随后老师发现学号 \"002\" 的姓名应该是「小宇」，于是直接给这个键重新赋值。第二行输出「小宇 3」。给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。更正姓名时无需先删除旧记录，键的数量也不会增加。\n\n最后一行输出 2。用 del 删除学号 \"001\" 时，与它配对的姓名也一起移除了。其余两位同学的学号仍是 \"002\" 和 \"003\"，无需重新编号。\n\n试着预测一下，如果接着把 \"003\" 的姓名改为「小宁」，再添加学号 \"004\"，最终会有多少条记录？更名后仍是两条，添加新学号后变成三条。判断数量变化时，先检查赋值前这个键是否已经存在。\n\n想一想，为什么更新姓名后人数没变？"
+    ],
+    "f5074257-2a89-5035-94e2-e8ac5089300e": [
+      "列表与字典的选择",
+      "运动会检录时，有人问“第二个到场的是谁”，也有人问“学号 002 是谁”。两个人都在找姓名，但一个提供了排队位置，另一个提供了学号。按排队位置取人适合用列表，按学号查姓名适合用字典。\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\nqueue 是按到场顺序保存学号的列表，students 是按学号查姓名的字典。读 students[queue[1]] 时，先取第二个到场者的学号 \"001\"，再查出姓名小林。已知学号时可以直接查字典。"
+    ],
+    "23341652-6764-559a-94f3-f2a21080df39": [
+      "列表与字典的选择",
+      "第一行输出「小林」。先读里面的 `queue[1]`，得到第二个到场的学号 \"001\"，再去字典查姓名。第二行输出「小雨」，因为这次已经知道学号，可以直接查字典。学号末尾的数字与当天的排队位置没有必然联系。\n\n假设小安暂时离队，队伍只剩 \"001\" 和 \"002\"。这时排第二的人变成了小雨，但按学号 \"002\" 查到的仍是小雨。只要登记信息没有变化，调整排队顺序时只需要修改列表。\n\n还可以用这个办法处理同名同学。两个人都叫小林时，给他们保留各自的学号，字典中的两个不同键就可以指向相同的姓名。队伍里记录学号，点名时再查姓名，便能分清两条记录。\n\n想一想，查第二个到场的人要先看哪里？"
+    ]
+  }
+}

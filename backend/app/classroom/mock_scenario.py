@@ -5,6 +5,7 @@
 """
 
 import json
+from pathlib import Path
 from dataclasses import dataclass, field
 
 from app.classroom.llm_mock import MockChatModel
@@ -50,7 +51,7 @@ ANSWERS = [ANSWER_1]
 QUIZ_QUESTIONS = [
     {
         "type": "single_choice",
-        "stem": "执行 items = [\"苹果\", \"梨\"] 后，items[1] 的值是什么？",
+        "stem": '执行 items = ["苹果", "梨"] 后，items[1] 的值是什么？',
         "options": [
             {"id": "A", "text": "苹果"},
             {"id": "B", "text": "梨"},
@@ -76,7 +77,7 @@ QUIZ_QUESTIONS = [
     },
     {
         "type": "single_choice",
-        "stem": "执行 items.append(\"桃\") 后，items 的最后一个元素是什么？",
+        "stem": '执行 items.append("桃") 后，items 的最后一个元素是什么？',
         "options": [
             {"id": "A", "text": "苹果"},
             {"id": "B", "text": "梨"},
@@ -84,7 +85,7 @@ QUIZ_QUESTIONS = [
             {"id": "D", "text": "空"},
         ],
         "answer": "C",
-        "explanation": "append 把「桃」加在末尾，列表变成 [\"苹果\", \"梨\", \"桃\"]。",
+        "explanation": 'append 把「桃」加在末尾，列表变成 ["苹果", "梨", "桃"]。',
         "kp_id": "kp2",
         "source_ref": 1,
     },
@@ -97,7 +98,7 @@ QUIZ_JSON = json.dumps(QUIZ_QUESTIONS, ensure_ascii=False)
 QUIZ_KP1_QUESTIONS = [
     {
         "type": "single_choice",
-        "stem": "执行 items = [\"苹果\", \"梨\"] 后，items[0] 的值是什么？",
+        "stem": '执行 items = ["苹果", "梨"] 后，items[0] 的值是什么？',
         "options": [
             {"id": "A", "text": "苹果"},
             {"id": "B", "text": "梨"},
@@ -123,7 +124,7 @@ QUIZ_KP1_QUESTIONS = [
     },
     {
         "type": "single_choice",
-        "stem": "要取出 items = [\"苹果\", \"梨\"] 中的第二个元素，正确的写法是？",
+        "stem": '要取出 items = ["苹果", "梨"] 中的第二个元素，正确的写法是？',
         "options": [
             {"id": "A", "text": "items[0]"},
             {"id": "B", "text": "items[1]"},
@@ -145,7 +146,9 @@ class MockExaminer:
     """按出题时的已讲范围选卷，两份脚本的游标互相独立。"""
 
     first: MockChatModel = field(
-        default_factory=lambda: MockChatModel(role="examiner", responses=[QUIZ_KP1_JSON])
+        default_factory=lambda: MockChatModel(
+            role="examiner", responses=[QUIZ_KP1_JSON]
+        )
     )
     full: MockChatModel = field(
         default_factory=lambda: MockChatModel(role="examiner", responses=[QUIZ_JSON])
@@ -194,3 +197,21 @@ def build_mock_models(
         ),
         examiner=MockExaminer(),
     )
+
+
+def teaching_quiz(taught_kps: frozenset[str]) -> list[dict]:
+    """与浏览器共享 v2 脚本，仅接受从第一讲开始的连续已讲范围。"""
+    from app.classroom.schemas import QuizOutput
+
+    folder = Path(__file__).resolve().parents[3] / "courses/python-list-dict-v2"
+    bank = json.loads((folder / "mock-quiz.json").read_text(encoding="utf8"))
+    n = len(taught_kps)
+    if not 1 <= n <= len(bank["plans"]) or taught_kps != {
+        f"kp{i}" for i in range(1, n + 1)
+    }:
+        raise ValueError("无效的已讲范围")
+    keys = bank["plans"][n - 1]
+    questions = QuizOutput.model_validate([bank["questions"][key] for key in keys])
+    return [
+        dict(q, id=key) for key, q in zip(keys, questions.model_dump(), strict=True)
+    ]

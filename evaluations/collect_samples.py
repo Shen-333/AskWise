@@ -28,7 +28,19 @@ from app.rag.ingest import load_course
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-ARCHIVE = HERE / "sampling-v1.json"
+
+
+def signature():
+    from app.classroom.quiz_validation import paper_types
+
+    prompts = ROOT / "backend/app/classroom/prompts"
+    return dict(
+        types=paper_types(2),
+        prompts={
+            name: hashlib.sha256((prompts / name).read_bytes()).hexdigest()
+            for name in ("lecturer.py", "examiner.py")
+        },
+    )
 
 
 def sources_for(data):
@@ -142,8 +154,16 @@ async def main():
     mode.add_argument("--live", action="store_true")
     mode.add_argument("--report", action="store_true")
     p.add_argument("--limit", type=int, choices=range(1, 9), default=1)
+    p.add_argument("--version", choices=["v1", "v2"], default="v1")
     args = p.parse_args()
-    data = load_course(ROOT / "courses/python-list-dict")
+    version = args.version
+    archive_path = HERE / f"sampling-{version}.json"
+    report_path = HERE / ("sampling.md" if version == "v1" else "sampling-v2.md")
+    data = load_course(
+        ROOT
+        / "courses"
+        / ("python-list-dict-v2" if version == "v2" else "python-list-dict")
+    )
     print(
         data.course.id,
         data.course.version,
@@ -153,14 +173,18 @@ async def main():
         "轮",
     )
     archive = dict(version_id=str(data.version_id), rounds=[])
-    if ARCHIVE.exists():
-        archive = json.loads(ARCHIVE.read_text(encoding="utf8"))
+    if archive_path.exists():
+        archive = json.loads(archive_path.read_text(encoding="utf8"))
         if archive["version_id"] != str(data.version_id):
             raise ValueError("归档版本不匹配")
     print("已记录", len(archive["rounds"]), "轮")
     if not args.live and not args.report:
         return
     if args.live:
+        if version == "v2":
+            if archive.get("rounds") and archive.get("signature") != signature():
+                p.error("提示词或题型配置变化，请另建独立批次")
+            archive.update(version=version, signature=signature())
         sources = sources_for(data)
         if archive.setdefault("sources", sources) != sources:
             raise ValueError("归档与数据库原文不同")
@@ -169,7 +193,7 @@ async def main():
                 break
             row = await collect(data)
             archive["rounds"].append(row)
-            save(ARCHIVE, archive)
+            save(archive_path, archive)
             print(
                 row["session_id"],
                 row["taught"],
@@ -185,7 +209,7 @@ async def main():
     if not archive["rounds"]:
         p.error("没有已采记录")
     if args.report or select_samples(archive)["complete"]:
-        report(archive, HERE / "sampling.md")
+        report(archive, report_path)
     else:
         print("未满 20，请下批续采", select_samples(archive)["stats"])
 

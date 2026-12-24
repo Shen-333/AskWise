@@ -101,3 +101,24 @@ def test_archive(tmp_path):
     path.write_text("人工判定", encoding="utf8")
     with pytest.raises(ValueError):
         report(a, path)
+
+
+def test_teaching_archive(tmp_path):
+    from collect_samples import signature
+
+    a = json.loads((EVAL / "sampling-v2.json").read_text(encoding="utf8"))
+    data = load_course(ROOT / "courses/python-list-dict-v2")
+    assert a["version"] == "v2" and str(data.version_id) == a["version_id"]
+    assert a["sources"] == {
+        str(uuid5(data.version_id, str(c.seq))): [c.heading, c.content]
+        for c in data.chunks
+    }
+    assert all(r["prompts"] == a["signature"]["prompts"] for r in a["rounds"])
+    assert a["signature"]["types"] == signature()["types"]
+    selected = select_samples(a)
+    assert selected["complete"] and selected["stats"]["问句"] >= 1
+    assert len(selected["Q"]) == len(selected["C"]) == 20
+    assert all("桃会放在哪里？" not in record[3] for record, _ in selected["C"])
+    path = tmp_path / "report.md"
+    report(a, path)
+    assert path.read_text(encoding="utf8").count("待评") == 100

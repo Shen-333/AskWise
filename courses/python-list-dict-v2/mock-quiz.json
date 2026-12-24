@@ -1,0 +1,258 @@
+{
+  "questions": {
+    "q0": {
+      "kp_id": "kp1",
+      "stem": "已知 `items = [\"苹果\", \"梨\"]`，`items[1]` 的值是什么？",
+      "type": "single_choice",
+      "options": [
+        {
+          "id": "A",
+          "text": "苹果"
+        },
+        {
+          "id": "B",
+          "text": "梨"
+        },
+        {
+          "id": "C",
+          "text": "桃"
+        },
+        {
+          "id": "D",
+          "text": "发生错误"
+        }
+      ],
+      "answer": "B",
+      "explanation": "列表从 0 开始编号，下标 1 取第二个元素梨。",
+      "source_ref": 1
+    },
+    "q1": {
+      "kp_id": "kp2",
+      "stem": "append 会把新元素添加到列表末尾。",
+      "type": "true_false",
+      "options": [
+        {
+          "id": "T",
+          "text": "正确"
+        },
+        {
+          "id": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": "T",
+      "explanation": "append 在末尾追加元素，已有元素的位置保持不变。",
+      "source_ref": 1
+    },
+    "q2": {
+      "kp_id": "kp2",
+      "stem": "在苹果、梨之后追加桃，最后一个元素是什么？",
+      "type": "single_choice",
+      "options": [
+        {
+          "id": "A",
+          "text": "苹果"
+        },
+        {
+          "id": "B",
+          "text": "梨"
+        },
+        {
+          "id": "C",
+          "text": "桃"
+        },
+        {
+          "id": "D",
+          "text": "空列表"
+        }
+      ],
+      "answer": "C",
+      "explanation": "追加后桃在最后一个位置。",
+      "source_ref": 1
+    },
+    "q3": {
+      "kp_id": "kp1",
+      "stem": "列表的第一个下标是 1。",
+      "type": "true_false",
+      "options": [
+        {
+          "id": "T",
+          "text": "正确"
+        },
+        {
+          "id": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": "F",
+      "explanation": "列表从 0 开始编号。",
+      "source_ref": 1
+    },
+    "q4": {
+      "kp_id": "kp1",
+      "stem": "哪个下标能取到第一个元素？",
+      "type": "single_choice",
+      "options": [
+        {
+          "id": "A",
+          "text": "2"
+        },
+        {
+          "id": "B",
+          "text": "1"
+        },
+        {
+          "id": "C",
+          "text": "0"
+        },
+        {
+          "id": "D",
+          "text": "3"
+        }
+      ],
+      "answer": "C",
+      "explanation": "第一个元素的下标为 0。",
+      "source_ref": 1
+    },
+    "q5": {
+      "kp_id": "kp1",
+      "stem": "清单为苹果、梨。要取梨，`items[___]` 的空里应填哪个下标？只填一位数字。",
+      "type": "fill_blank",
+      "options": [],
+      "answer": "1",
+      "explanation": "从 0 开始，第二个位置的下标为 1。",
+      "source_ref": 1
+    },
+    "q6": {
+      "kp_id": "kp3",
+      "stem": "在字典 `students = {\"001\": \"小林\", \"002\": \"小雨\"}` 中，哪个表达式能取到小雨的姓名？",
+      "type": "single_choice",
+      "options": [
+        {
+          "id": "A",
+          "text": "students[2]"
+        },
+        {
+          "id": "B",
+          "text": "students[\"小雨\"]"
+        },
+        {
+          "id": "C",
+          "text": "students[\"002\"]"
+        },
+        {
+          "id": "D",
+          "text": "students[0]"
+        }
+      ],
+      "answer": "C",
+      "explanation": "按字符串学号查姓名。",
+      "source_ref": 1
+    },
+    "q7": {
+      "kp_id": "kp3",
+      "stem": "students 是字典必须使用的名字。",
+      "type": "true_false",
+      "options": [
+        {
+          "id": "T",
+          "text": "正确"
+        },
+        {
+          "id": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": "F",
+      "explanation": "这是变量名，改名时要同时修改定义和读取。",
+      "source_ref": 1
+    },
+    "q8": {
+      "kp_id": "kp3",
+      "stem": "用学号查询小雨，只填三个数字，保留前导零。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"___\"])\n```",
+      "type": "fill_blank",
+      "options": [],
+      "answer": "002",
+      "explanation": "字符串键保留前导零。",
+      "source_ref": 1
+    },
+    "q9": {
+      "kp_id": "kp4",
+      "stem": "把已有学号对应的姓名改为小宇，记录总数会增加。",
+      "type": "true_false",
+      "options": [
+        {
+          "id": "T",
+          "text": "正确"
+        },
+        {
+          "id": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": "F",
+      "explanation": "已有键赋值只更新原值。",
+      "source_ref": 1
+    },
+    "q10": {
+      "kp_id": "kp5",
+      "stem": "按到场顺序保存学号，应该选哪一种结构？",
+      "type": "single_choice",
+      "options": [
+        {
+          "id": "A",
+          "text": "列表"
+        },
+        {
+          "id": "B",
+          "text": "整数"
+        },
+        {
+          "id": "C",
+          "text": "浮点数"
+        },
+        {
+          "id": "D",
+          "text": "布尔值"
+        }
+      ],
+      "answer": "A",
+      "explanation": "列表能按位置保存和读取学号。",
+      "source_ref": 1
+    }
+  },
+  "plans": [
+    [
+      "q0",
+      "q3",
+      "q5"
+    ],
+    [
+      "q0",
+      "q1",
+      "q2",
+      "q5"
+    ],
+    [
+      "q0",
+      "q1",
+      "q6",
+      "q7",
+      "q8"
+    ],
+    [
+      "q0",
+      "q1",
+      "q6",
+      "q9",
+      "q8"
+    ],
+    [
+      "q0",
+      "q1",
+      "q10",
+      "q9",
+      "q8"
+    ]
+  ]
+}

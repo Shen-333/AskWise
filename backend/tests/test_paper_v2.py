@@ -1,6 +1,8 @@
 import pytest
 
-from app.classroom.quiz_validation import ScopeError, check_code, paper_types
+from app.classroom.grading import grade_answers
+from app.classroom.quiz_validation import ScopeError, check_code, paper_types, public_questions
+from app.classroom.schemas import QuizQuestion
 from app.llm.client import OutputError
 
 
@@ -29,11 +31,6 @@ def test_bad_examples(code):
     with pytest.raises(OutputError):
         check_code(code)
     check_code("第二次打印什么？\nitems=[]\nprint(items)\nprint(items)")
-
-
-from app.classroom.grading import grade_answers
-from app.classroom.quiz_validation import public_questions
-from app.classroom.schemas import QuizQuestion
 
 
 def blank():
@@ -76,3 +73,39 @@ def test_invalid():
     for stem in ("缺失", "___和___", "____"):
         with pytest.raises(ValueError):
             QuizQuestion.model_validate(dict(blank(), stem=stem))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "items.insert(1)",
+        "items.app('橙')",
+        "items=[]; if items: print(items[0])",
+        "输出什么？\n```python\nitems=[]\n```",
+    ],
+)
+def test_trial_regressions(text):
+    with pytest.raises(OutputError):
+        check_code(text)
+    check_code('items.insert(1, "桃")')
+
+
+@pytest.mark.parametrize("n", range(1, 6))
+def test_shared_quiz(n):
+    from collections import Counter
+    from app.classroom.mock_scenario import teaching_quiz
+
+    taught = frozenset(f"kp{i}" for i in range(1, n + 1))
+    questions = teaching_quiz(taught)
+    assert {q["kp_id"] for q in questions} == taught
+    assert Counter(q["type"] for q in questions) == Counter(paper_types(n))
+    assert all(
+        "answer" not in q and "explanation" not in q
+        for q in public_questions(questions)
+    )
+    assert grade_answers(questions, {q["id"]: q["answer"] for q in questions})[
+        "score"
+    ] == len(questions)
+    assert grade_answers(questions, {})["score"] == 0
+    with pytest.raises(ValueError):
+        teaching_quiz(frozenset({"kp2"}))

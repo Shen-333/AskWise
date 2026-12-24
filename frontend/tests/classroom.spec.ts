@@ -242,3 +242,59 @@ test("复制代码不包含输出，拒绝权限时可手动选择", async ({ pa
   await button(p, "已复制").click();
   await expect(button(p, "复制失败，请手动选择")).toBeVisible();
 });
+
+const correct: Record<string, string> = {
+  q0: "B",
+  q1: "T",
+  q2: "C",
+  q3: "F",
+  q5: "1",
+  q6: "C",
+  q7: "F",
+  q8: "002",
+  q9: "F",
+  q10: "A",
+};
+for (const n of [1, 2, 3, 4, 5]) {
+  test("独立开测 · 第" + n + "讲", async ({ page: p }) => {
+    await enter(p);
+    for (let i = 1; i < n; i++) await button(p, "继续讲解").click();
+    await expect(p.locator(".suggestions button").first()).toBeVisible();
+    await expect(p.locator(".suggestions button")).toHaveCount(n === 3 ? 3 : 2);
+    await button(p, "开始测验").click();
+    const cards = p.locator(".question");
+    const size = Math.min(5, n + 2);
+    await expect(cards).toHaveCount(size);
+    await expect(p.locator(".suggestions")).toHaveCount(0);
+    await expect(cards.filter({ hasText: "判断题" })).toHaveCount(
+      n >= 3 ? 2 : 1,
+    );
+    await expect(cards.filter({ hasText: "代码填空" })).toHaveCount(1);
+    const title = await p
+      .locator("#lecture-kp" + n + " h2")
+      .evaluate((el) => el.lastChild?.textContent);
+    const newest = cards.filter({ hasText: title! }).first();
+    await expect(newest).toBeVisible();
+    for (const card of await cards.all()) {
+      const radio = card.locator("input[type=radio]");
+      if (await radio.count()) {
+        const id = (await radio.first().getAttribute("name"))!;
+
+        const value = correct[id];
+        await card.locator('input[value="' + value + '"]').check();
+      } else {
+        await card.locator(".blank").fill(n <= 2 ? "1" : "002");
+      }
+      await expect(p.locator(".saving")).toContainText("已保存");
+    }
+    await button(p, "交卷").click();
+    await expect(p.locator(".result")).toContainText(
+      "答对 " + size + "/" + size,
+    );
+    await expect(p.locator(".metric")).toHaveCount(n);
+    await expect(p.locator(".bad")).toHaveCount(0);
+    await newest.getByText("回看对应讲段").click();
+    await expect(p.locator("#lecture-kp" + n + " pre")).toBeInViewport();
+    await fits(p);
+  });
+}

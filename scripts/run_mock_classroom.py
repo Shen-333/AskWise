@@ -383,11 +383,27 @@ def parse_args() -> argparse.Namespace:
         "--student",
         help="新开业务课堂时指定已有用户名，仅限 postgres；省略时仅写检查点",
     )
+    parser.add_argument(
+        "--v2-quiz",
+        type=int,
+        choices=range(1, 6),
+        help="预览完成指定讲数后的 v2 公开题面",
+    )
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+    if args.v2_quiz:
+        from app.classroom.mock_scenario import teaching_quiz
+        from app.classroom.quiz_validation import public_questions
+
+        taught = frozenset(f"kp{i}" for i in range(1, args.v2_quiz + 1))
+        for q in public_questions(teaching_quiz(taught)):
+            print(q["seq"], q["kp_id"], q["type"], q["stem"])
+            for option in q["options"]:
+                print(option["id"], option["text"])
+        return 0
     if args.student and (args.init_db or args.resume or args.store != "postgres"):
         raise SystemExit("--student 仅用于 postgres 新开课堂")
     if args.init_db and args.store != "postgres":
