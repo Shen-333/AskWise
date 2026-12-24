@@ -8,6 +8,7 @@ from uuid import uuid4
 from app.classroom.prompts.examiner import examiner_prompt
 from app.classroom.quiz_validation import (
     ScopeError,
+    paper_types,
     preset_quiz,
     resolve_hits,
     source_catalog,
@@ -36,6 +37,7 @@ async def generate_exam(model, resources, state, repository=None):
         }
 
     points = {p.id: p.name for p in data.course.knowledge_points if p.id in taught}
+    latest = state["taught_kps"][-1] if data.course.version == "v2" else None
     reason = None
     try:
         hits = await resources.retrieve(
@@ -43,9 +45,11 @@ async def generate_exam(model, resources, state, repository=None):
             course_id=state["course_id"],
             version_id=state["version_id"],
             kp_ids=list(points),
-            top_k=6,
+            top_k=max(6, 2 * len(points)),
         )
         sources = resolve_hits(data, catalog, hits)
+        if latest and not any(src.code == latest for src in sources):
+            reason = "missing_latest"
         if not sources:
             reason = "no_hits"
     except Exception as exc:
@@ -55,14 +59,22 @@ async def generate_exam(model, resources, state, repository=None):
         client = (
             model
             if isinstance(model, ModelClient)
-            else ModelClient(model, "examiner", 900, schema=QuizOutput)
+            else ModelClient(model, "examiner", 1800, schema=QuizOutput)
         )
         if client.schema is not QuizOutput:
             raise ValueError("出题客户端需配置 QuizOutput")
-        prompt = examiner_prompt(points, state.get("confusion", []), sources)
+        prompt = examiner_prompt(
+            points,
+            state.get("confusion", []),
+            sources,
+            paper_types(len(taught)) if latest else None,
+        )
         try:
             reply = await client.ainvoke(
-                prompt, transform=lambda quiz: validate_quiz(quiz, taught, sources)
+                prompt,
+                transform=lambda quiz: validate_quiz(
+                    quiz, taught, sources, latest=latest
+                ),
             )
             draft = json.loads(reply.content)
         except Exception as exc:

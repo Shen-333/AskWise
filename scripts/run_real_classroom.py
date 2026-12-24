@@ -59,7 +59,7 @@ async def main():
     graph = build_graph(
         ModelClient(model, "lecturer", 600),
         ModelClient(model, "assistant", 400),
-        ModelClient(model, "examiner", 900, schema=QuizOutput),
+        ModelClient(model, "examiner", 1800, schema=QuizOutput),
         codes,
         InMemorySaver(),
         lecture_resources=LectureResources(data),

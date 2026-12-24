@@ -1,5 +1,8 @@
 """将本次检索编号绑定到当前版本的教材分块，正式卷与预置卷分开校验。"""
 
+import ast
+import re
+from collections import Counter
 from dataclasses import dataclass
 from uuid import uuid5
 
@@ -56,8 +59,71 @@ def resolve_hits(
     return sources
 
 
+def paper_types(count: int) -> list[str]:
+    if count < 1:
+        raise ScopeError("未完成第一讲")
+    return ["single_choice"] * (2 if count == 1 else 3) + ["true_false"] * (
+        1 if count < 3 else 2
+    )
+
+
+def check_code(stem: str):
+    """仅检查本课的直线示例，不执行代码，不推断分支的输出。"""
+    blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", stem, re.S)
+    if not blocks:
+        lines = [
+            line
+            for line in stem.splitlines()
+            if re.match(
+                r"^(?:\w+(?:\[.*\])?\s*=|print\(|del |\w+\.(?:append|insert)\()", line
+            )
+        ]
+        if len(lines) > 1:
+            blocks = ["\n".join(lines)]
+    for block in blocks:
+        try:
+            tree = ast.parse(block.strip())
+        except SyntaxError as exc:
+            raise OutputError("题目代码语法错误") from exc
+        if not all(
+            isinstance(node, (ast.Expr, ast.Assign, ast.Delete)) for node in tree.body
+        ):
+            continue
+        names = {"print", "len", "list", "dict", "str", "int", "bool"}
+        prints = 0
+        for node in tree.body:
+            for part in ast.walk(node):
+                if (
+                    isinstance(part, ast.Name)
+                    and isinstance(part.ctx, ast.Load)
+                    and part.id not in names
+                ):
+                    raise OutputError("示例变量未定义")
+            names.update(
+                part.id
+                for part in ast.walk(node)
+                if isinstance(part, ast.Name) and isinstance(part.ctx, ast.Store)
+            )
+            if (
+                isinstance(node, ast.Expr)
+                and isinstance(node.value, ast.Call)
+                and getattr(node.value.func, "id", None) == "print"
+            ):
+                prints += 1
+        if len(blocks) == 1:
+            for digit in re.findall(
+                r"第([一二三四五1-5])次\s*(?:打印|输出|print)", stem
+            ):
+                if ("一二三四五12345".index(digit) % 5) + 1 > prints:
+                    raise OutputError("题干打印次数与代码不符")
+
+
 def validate_quiz(
-    quiz: QuizOutput, taught: set[str], sources: list[Source]
+    quiz: QuizOutput,
+    taught: set[str],
+    sources: list[Source],
+    *,
+    latest: str | None = None,
 ) -> list[dict]:
     """QuizOutput 已检查结构、题量、选项和唯一答案。另核对范围与出处。"""
     draft = []
@@ -70,6 +136,15 @@ def validate_quiz(
         if source.code != question.kp_id:
             raise SourceError("题目与引用的知识点不符")
         draft.append(dict(question.model_dump(), chunk_id=source.chunk_id))
+    if latest:
+        if latest not in {q.kp_id for q in quiz.root}:
+            raise ScopeError("缺少最新讲段")
+        if Counter(q.type for q in quiz.root) != Counter(paper_types(len(taught))):
+            raise OutputError("题型组合不符")
+        if len({re.sub(r"\s+", "", q.stem) for q in quiz.root}) != len(draft):
+            raise OutputError("重复题干")
+        for q in quiz.root:
+            check_code(q.stem)
     return draft
 
 
