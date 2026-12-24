@@ -76,12 +76,12 @@ def test_students(pg_room):
     app = build_app(pg_room.engine, ORIGIN, 2)
     reads = []
 
-    @app.get("/api/sessions/{id}")
+    @app.get("/api/test-ownership/{id}")
     def detail(room=Depends(require_owned_session)):
         reads.append(room.id)
         return [room.id, room.course_id, room.version_id]
 
-    url = "/api/sessions/" + pg_room.sid
+    url = "/api/test-ownership/" + pg_room.sid
     headers = {"origin": ORIGIN}
     with (
         TestClient(app, headers=headers) as a,
@@ -113,7 +113,7 @@ def test_students(pg_room):
         denied = b.get(url)
         error(denied, 403, "forbidden")
         assert denied.json()["error"]["message"] == "无权访问该课堂"
-        assert b.get("/api/sessions/" + str(uuid4())).json() == denied.json()
+        assert b.get("/api/test-ownership/" + str(uuid4())).json() == denied.json()
         assert reads == [UUID(pg_room.sid)]
         token = a.cookies[COOKIE]
         assert {row["token_hash"] for row in pg_room.rows(LoginSession)} == {

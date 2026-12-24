@@ -3,6 +3,8 @@
 from fastapi.responses import JSONResponse
 
 ERRORS = {
+    "course_not_found": (404, "课程不存在或尚未发布"),
+    "active_session_exists": (409, "已有未结束的课堂，请继续学习"),
     "invalid_credentials": (401, "账号或密码错误"),
     "unauthenticated": (401, "请先登录"),
     "forbidden": (403, "无权访问该课堂"),

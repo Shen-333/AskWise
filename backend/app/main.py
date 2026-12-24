@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import Engine, create_engine
 
-from app.api.auth import router
+from app.api import auth, courses, sessions
 from app.core.errors import ApiError, error_response
 
 
@@ -39,7 +39,9 @@ def build_app(engine: Engine, site_origin: str, session_ttl_hours: int) -> FastA
         # 框架默认错误可能包含原始请求体。
         return error_response("invalid_request")
 
-    app.include_router(router)
+    app.include_router(auth.router)
+    app.include_router(courses.router)
+    app.include_router(sessions.router)
     return app
 
 
