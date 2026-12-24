@@ -133,7 +133,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
     streaming(undefined);
     return r;
   }
-  async function run(action: Action, text = "") {
+  async function run(action: Action, text = "", quick = false) {
     if (guard.current) return;
     guard.current = true;
     lock(action);
@@ -142,12 +142,12 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
     try {
       await api.action(id, action, text);
       if (demo || action === "end") await refresh();
-      if (action === "ask") write("");
+      if (action === "ask" && !quick) write("");
       if (action === "submit" || action === "quiz")
         panel.current?.scrollTo(0, 0);
     } catch (e) {
       fail((e as Error).message);
-      retry.current = () => run(action, text);
+      retry.current = () => run(action, text, quick);
       streaming(undefined);
     } finally {
       guard.current = false;
@@ -371,6 +371,18 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
             ) : (
               n > 0 && (
                 <>
+                  {!!room.suggestions?.length && (
+                    <div className="suggestions" aria-label="快捷追问">
+                      {room.suggestions.map((item) => (
+                        <button
+                          key={item}
+                          onClick={() => run("ask", item, true)}
+                        >
+                          {item}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="actions">
                     <button disabled={n >= 5} onClick={() => run("continue")}>
                       继续讲解

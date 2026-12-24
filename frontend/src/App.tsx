@@ -124,7 +124,7 @@ function Home({ name }: { name: string }) {
             <div className="intro">
               <small>
                 <Layers />5 讲 <Clock3 />
-                15 分钟　 v1
+                15 分钟　 {room?.session.version_id ?? "v2"}
               </small>
               <h2>{course}</h2>
               <p>从水果清单到班级签到簿，练习按位置和按键存取数据。</p>

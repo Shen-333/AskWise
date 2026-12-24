@@ -8,9 +8,39 @@ import type {
   StreamEvent,
 } from "./types";
 import { course, heading } from "./types";
+import prompts from "../../courses/python-list-dict-v2/suggestions.json";
+import revised from "../../courses/python-list-dict-v2/materials.md?raw";
 import material from "../../courses/python-list-dict/materials.md?raw";
 
 const sections = material.split(/^## .+\r?$/m).slice(1);
+const revisedSections = revised
+  .replaceAll("\r", "")
+  .split(/^## .+$/m)
+  .slice(1);
+const suggestions: Record<string, string[]> = prompts;
+const examples = [
+  [
+    "列表从 0 开始编号，苹果对应 items[0]，梨对应 items[1]。",
+    "空列表没有第一个元素，直接读取 items[0] 会触发 IndexError。可以先判断 if items。",
+  ],
+  [
+    "append 把桃放到末尾。用 items.insert(1, '桃') 才能插到第二个位置。",
+    "会。删除第一个元素后，后面的元素依次向前移动一位。",
+  ],
+  [
+    '可以。把 students 改成 classmates，赋值和读取两处要一起改。\n\n```python\nclassmates = {"001": "小林", "002": "小雨"}\nprint(classmates["001"])\n```\n\n预期输出：小林',
+    "引号让学号保持为字符串。整数 2 和字符串 「002」 是不同的键。",
+    "用 students.get('003', '尚未登记')。键不存在时返回默认值，不增加记录。",
+  ],
+  [
+    "给已有学号重新赋值只更新姓名，同一个键只保留一条记录。",
+    "会。del students['001'] 会同时删除该学号和对应姓名。",
+  ],
+  [
+    "先取 queue[1] 得到第二位同学的学号，再把学号交给 students 查姓名。",
+    "不需要。直接用字符串学号查字典，例如 students['002']。",
+  ],
+];
 const code = (body: string) => "\n\n```python\n" + body + "\n```\n\n";
 const items = 'items = ["苹果", "梨"]\n';
 const lessons = [
@@ -196,7 +226,7 @@ export const mock = {
       session: {
         id,
         course_title: course,
-        version_id: "v1",
+        version_id: "v2",
         display_stage: "待开讲",
         status: "active",
         updated_at: "",
@@ -228,7 +258,9 @@ export const mock = {
     if (!read(id).progress.taught_kps.includes(kp)) throw Error("该讲尚未开放");
     return {
       heading_path: heading(kp),
-      content: sections[Number(kp.slice(2)) - 1].trim(),
+      content: (read(id).session.version_id === "v2"
+        ? revisedSections
+        : sections)[Number(kp.slice(2)) - 1].trim(),
     };
   },
   async draft(id: string, answers: Answers) {
@@ -300,6 +332,7 @@ export const mock = {
           throw Error("不能继续讲解");
         const kp = "kp" + (n + 1);
         await message("lecturer", lessons[n], kp);
+        if (r.session.version_id === "v2") r.suggestions = suggestions[kp];
         taught.push(kp);
         r.progress.next_segment = n + 2;
         r.session.display_stage = "等待学生动作";
@@ -310,16 +343,17 @@ export const mock = {
         text.length <= 200
       ) {
         await message("student", text, taught[n - 1]);
-        const kp = /索引|下标|items\[1\]|第二个/.test(text)
-          ? "kp1"
-          : taught[n - 1];
-        await message(
-          "assistant",
-          kp === "kp1"
-            ? "把位置从 0 数起，苹果对应 `items[0]`，梨对应 `items[1]`。取出梨以后，苹果仍在原位。"
-            : lessons[n - 1],
-          kp,
-        );
+        const topic = /空列表|items\[1\]/.test(text) ? 1 : n;
+        const kp = "kp" + topic;
+        const index = suggestions[kp].indexOf(text);
+        const reply =
+          examples[topic - 1][index] ??
+          (/空列表/.test(text)
+            ? examples[0][1]
+            : /改名|变量名/.test(text) && topic === 3
+              ? examples[2][0]
+              : examples[topic - 1][0]);
+        await message("assistant", reply, kp);
       } else if (action === "quiz" && !r.quiz && n) {
         const short = fault("short");
         r.quiz = {

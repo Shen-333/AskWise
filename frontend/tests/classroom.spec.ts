@@ -186,3 +186,24 @@ test("第三讲填空保留前导零", async ({ page: p }) => {
   await button(p, "交卷").click();
   await expect(p.locator(".result")).toContainText("1/5");
 });
+
+test("快捷追问不重复且不覆盖手写问题", async ({ page: p }) => {
+  await enter(p);
+  for (let i = 0; i < 2; i++) await button(p, "继续讲解").click();
+  const quick = button(p, "students 可以改名吗？");
+  await expect(quick).toBeVisible();
+  const field = p.getByLabel("向助教提问");
+  await field.fill("保留这条问题");
+  await p.getByLabel("演示选项").selectOption("action");
+  await quick.click();
+  await button(p, "重试").click();
+  await expect(field).toHaveValue("保留这条问题");
+  await quick.evaluate((el) => {
+    el.click();
+    el.click();
+  });
+  await expect(field).toBeVisible();
+  await expect(p.locator(".assistant")).toHaveCount(2);
+  await expect(p.locator(".feed")).toContainText("classmates");
+  await expect(p.locator("nav")).toContainText("3/5");
+});

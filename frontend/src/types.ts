@@ -27,6 +27,7 @@ export type Question = {
 export type Quiz = { id: string; origin: string; questions: Question[] };
 export type Action = "start" | "continue" | "ask" | "quiz" | "submit" | "end";
 export type Room = {
+  suggestions?: string[];
   session: {
     id: string;
     course_title: string;

@@ -687,3 +687,25 @@ aside {
 .question input.blank:focus-visible {
   outline: 2px solid var(--g);
 }
+
+.suggestions {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 3px 0 10px;
+}
+.suggestions button {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  border-radius: 16px;
+}
+@media (min-width: 821px) {
+  .suggestions {
+    flex-wrap: wrap;
+  }
+}
