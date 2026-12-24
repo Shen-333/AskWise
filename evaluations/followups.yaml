@@ -1,0 +1,26 @@
+# after 为提问前已完成的讲段数。expected 仅用于事后评分。
+- id: Q1
+  after: 1
+  kp: kp1
+  question: 刚才那个例子里，为什么取到的是第二个元素而不是第一个？
+  expected: 索引从 0 开始，所以下标 1 对应第二个元素
+- id: Q2
+  after: 2
+  kp: kp2
+  question: 你前面讲的是加在末尾，如果我想把元素放到第二个位置该怎么做？
+  expected: 使用插入方法，插入位置同样按索引计算
+- id: Q3
+  after: 5
+  kp: kp5
+  question: 继续说说列表和字典该怎么选，如果我要按学号查姓名呢？
+  expected: 按学号这类名称查找时使用字典
+- id: Q4
+  after: 2
+  kp: kp1
+  question: 回到最开始的那个例子，如果列表是空的，取第一个元素会怎样？
+  expected: 会报错，取值前应先判断列表是否为空
+- id: Q5
+  after: 4
+  kp: kp4
+  question: 刚才的例子里，给字典里已有的键赋值，是先删掉旧值再新增一项吗？
+  expected: 不是，同一个键只会出现一次，赋值只是更新该键对应的值

@@ -1,0 +1,569 @@
+{
+  "session_id": "383d1fa715584b1f96430725c80cd6c3",
+  "started": "2026-12-16T22:21:28.799625+08:00",
+  "model": "deepseek-flash",
+  "course": "python-list-dict",
+  "version": "v1",
+  "version_id": "f56a166a-8d04-5246-8119-8b1d3fb19383",
+  "prompts": {
+    "assistant.py": "4343ffa7f8a75f8e98ef36df83a98dd5dfb95905ae09cefe949905e11a3e0a95",
+    "lecturer.py": "9ad08102614cc1aa61111b2272506fe07c78de4941f5a1136f9ff5a5090059fb"
+  },
+  "cases": [
+    {
+      "id": "Q1",
+      "after": 1,
+      "kp": "kp1",
+      "question": "刚才那个例子里，为什么取到的是第二个元素而不是第一个？",
+      "expected": "索引从 0 开始，所以下标 1 对应第二个元素"
+    },
+    {
+      "id": "Q2",
+      "after": 2,
+      "kp": "kp2",
+      "question": "你前面讲的是加在末尾，如果我想把元素放到第二个位置该怎么做？",
+      "expected": "使用插入方法，插入位置同样按索引计算"
+    },
+    {
+      "id": "Q4",
+      "after": 2,
+      "kp": "kp1",
+      "question": "回到最开始的那个例子，如果列表是空的，取第一个元素会怎样？",
+      "expected": "会报错，取值前应先判断列表是否为空"
+    },
+    {
+      "id": "Q5",
+      "after": 4,
+      "kp": "kp4",
+      "question": "刚才的例子里，给字典里已有的键赋值，是先删掉旧值再新增一项吗？",
+      "expected": "不是，同一个键只会出现一次，赋值只是更新该键对应的值"
+    },
+    {
+      "id": "Q3",
+      "after": 5,
+      "kp": "kp5",
+      "question": "继续说说列表和字典该怎么选，如果我要按学号查姓名呢？",
+      "expected": "按学号这类名称查找时使用字典"
+    }
+  ],
+  "steps": [
+    {
+      "id": "L1",
+      "question": null,
+      "text": "先预测：`items = [\"苹果\", \"梨\"]` 的 `items[1]`、`items[0]` 分别打印什么？是“苹果、梨”还是“梨、苹果”？\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\n输出依次是“梨”“苹果”。列表索引从 0 开始，所以 `items[1]` 取第二个元素梨，`items[0]` 取第一个元素苹果 [1]；取值不会移走元素 [1]。\n\n补充：方括号 `[]` 创建空列表；空列表没有第一个元素，直接取 `items[0]` 会报 `IndexError`，可先用 `if items:` 判断是否为空 [1]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "14638a8d-f871-5d26-8aa9-36c59a5d62b9",
+          "heading_path": "列表的创建与索引",
+          "source": "水果摊把苹果和梨依次摆上柜台。用一对方括号把它们写成列表，元素之间用逗号隔开。等号左边的 items 是这份清单的名字。读下面的代码时，先猜一猜第二行会打印什么，再看第三行。\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\n第一行输出「梨」，第二行输出「苹果」。列表索引从 0 开始，所以 items[1] 取出第二个元素梨。可以在纸上把 0 写在苹果下面，把 1 写在梨下面。方括号里的数字就是这个位置的编号，也叫下标。取值不会把水果从清单中移走。\n\n如果柜台上一个水果也没有，清单就写成空列表 `[]`。空列表没有第一个元素，直接读取 items[0] 会引发 IndexError。可以先判断列表是否为空，再决定要不要取值。"
+        }
+      ],
+      "taught": [
+        "kp1"
+      ],
+      "question_seq": 0,
+      "summary": "",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 1264.06,
+          "hit_count": 2,
+          "best_distance": 0.4528003931045532
+        },
+        {
+          "event": "model_call",
+          "node": "lecturer",
+          "duration_ms": 1069.35,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 477,
+          "tokens_out": 167
+        }
+      ]
+    },
+    {
+      "id": "Q1",
+      "question": "刚才的 items 示例里，为什么取到的是第二个元素而不是第一个？",
+      "text": "因为列表索引从 0 开始，所以索引 1 对应第二个元素，也就是“梨”；索引 0 才对应第一个元素“苹果” [2]。取值不会把元素移走 [2]。\n\n可用如下代码验证：\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])  # 梨\nprint(items[0])  # 苹果\n```",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 2,
+          "chunk_id": "14638a8d-f871-5d26-8aa9-36c59a5d62b9",
+          "heading_path": "列表的创建与索引",
+          "source": "水果摊把苹果和梨依次摆上柜台。用一对方括号把它们写成列表，元素之间用逗号隔开。等号左边的 items 是这份清单的名字。读下面的代码时，先猜一猜第二行会打印什么，再看第三行。\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\n第一行输出「梨」，第二行输出「苹果」。列表索引从 0 开始，所以 items[1] 取出第二个元素梨。可以在纸上把 0 写在苹果下面，把 1 写在梨下面。方括号里的数字就是这个位置的编号，也叫下标。取值不会把水果从清单中移走。\n\n如果柜台上一个水果也没有，清单就写成空列表 `[]`。空列表没有第一个元素，直接读取 items[0] 会引发 IndexError。可以先判断列表是否为空，再决定要不要取值。"
+        }
+      ],
+      "taught": [
+        "kp1"
+      ],
+      "question_seq": 1,
+      "summary": "通过 items = [\"苹果\", \"梨\"] 示例，先预测 items[1]、items[0] 的打印结果，明确列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素。补充了 [] 创建空列表，空列表直接取 items[0] 会报 IndexError，可先用 if items: 判断。学生疑惑是为什么索引 1 取到第二个元素而不是第一个，已解释索引 0 对应第一个、索引 1 对应第二个，并用代码验证。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 114.12,
+          "hit_count": 2,
+          "best_distance": 0.3571892976760864
+        },
+        {
+          "event": "model_call",
+          "node": "assistant",
+          "duration_ms": 1548.14,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 874,
+          "tokens_out": 82
+        },
+        {
+          "event": "model_call",
+          "node": "summary",
+          "duration_ms": 1153.05,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 652,
+          "tokens_out": 140
+        }
+      ]
+    },
+    {
+      "id": "L2",
+      "question": null,
+      "text": "先预测： `items` 原本是水果清单 `[\"苹果\", \"梨\"]`。追加“桃”后，列表会变成什么样？\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.append(\"桃\")\nprint(items)\n```\n\n输出是 `['苹果', '梨', '桃']`。`append` 把新元素放到列表末尾，已有元素的位置不变；它直接修改了原来的列表，所以下一行打印 `items` 就能看到变化 [1]。\n\n简短补充：\n- `insert(1, \"桃\")` 按索引插入，桃成为第二个元素，梨后移一位 [2]。\n- `items[1] = \"橙\"` 按索引修改元素 [2]。\n- `del items[0]` 删除指定索引的元素，后面的元素依次前移 [2]。\n- 每次插入或删除后，位置会变化，后续操作要按新排列判断索引 [2]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "6ffb76ef-9b62-5ca6-b175-581cbe7aa5b3",
+          "heading_path": "列表的修改",
+          "source": "水果清单原来只有苹果和梨。新增一个桃，放在最后和放在第二个位置，分别该怎么写？先看追加的情况。append 把新元素放在列表末尾，已有元素的位置保持不变。\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.append(\"桃\")\nprint(items)\n```\n\n输出为 `['苹果', '梨', '桃']`。这次桃排第三，梨仍然排第二。append 已经修改了原来的列表，下一行直接打印 items 就能看到变化。\n\n换回最初的两种水果，再试一次。要把桃插到第二个位置，用 items.insert(1, \"桃\")，原来的梨会向后移动一位。insert 的第一个参数是索引，第二个参数是要插入的值。"
+        },
+        {
+          "number": 2,
+          "chunk_id": "a876f4ec-dd08-5fbe-b70c-c8fd3dc97957",
+          "heading_path": "列表的修改",
+          "source": "```python\nitems = [\"苹果\", \"梨\"]\nitems.insert(1, \"桃\")\nprint(items)\nitems[1] = \"橙\"\ndel items[0]\nprint(items)\n```\n\n第一次输出 `['苹果', '桃', '梨']`。接下来，按索引赋值把桃换成橙，清单仍有三项。最后用 del 删除苹果，后面的元素依次前移，第二次输出 `['橙', '梨']`。此时再读下标 1，拿到的就是梨。每次插入或删除后，都要按新的排列判断位置。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2"
+      ],
+      "question_seq": 1,
+      "summary": "通过 items = [\"苹果\", \"梨\"] 示例，先预测 items[1]、items[0] 的打印结果，明确列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素。补充了 [] 创建空列表，空列表直接取 items[0] 会报 IndexError，可先用 if items: 判断。学生疑惑是为什么索引 1 取到第二个元素而不是第一个，已解释索引 0 对应第一个、索引 1 对应第二个，并用代码验证。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 144.17,
+          "hit_count": 2,
+          "best_distance": 0.3889336585998535
+        },
+        {
+          "event": "model_call",
+          "node": "lecturer",
+          "duration_ms": 1639.42,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 471,
+          "tokens_out": 199
+        }
+      ]
+    },
+    {
+      "id": "Q2",
+      "question": "你前面讲的是加在末尾，如果我想把元素放到第二个位置该怎么做？",
+      "text": "用 `insert`，第一个参数是索引，第二个参数是要插入的值。桃要放到第二个位置，索引是 1：\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.insert(1, \"桃\")\nprint(items)  # ['苹果', '桃', '梨']\n```\n\n原来的梨会后移一位 [1][2]。注意每次插入或删除后位置会变化，后续操作要按新排列判断索引 [2]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "6ffb76ef-9b62-5ca6-b175-581cbe7aa5b3",
+          "heading_path": "列表的修改",
+          "source": "水果清单原来只有苹果和梨。新增一个桃，放在最后和放在第二个位置，分别该怎么写？先看追加的情况。append 把新元素放在列表末尾，已有元素的位置保持不变。\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.append(\"桃\")\nprint(items)\n```\n\n输出为 `['苹果', '梨', '桃']`。这次桃排第三，梨仍然排第二。append 已经修改了原来的列表，下一行直接打印 items 就能看到变化。\n\n换回最初的两种水果，再试一次。要把桃插到第二个位置，用 items.insert(1, \"桃\")，原来的梨会向后移动一位。insert 的第一个参数是索引，第二个参数是要插入的值。"
+        },
+        {
+          "number": 2,
+          "chunk_id": "a876f4ec-dd08-5fbe-b70c-c8fd3dc97957",
+          "heading_path": "列表的修改",
+          "source": "```python\nitems = [\"苹果\", \"梨\"]\nitems.insert(1, \"桃\")\nprint(items)\nitems[1] = \"橙\"\ndel items[0]\nprint(items)\n```\n\n第一次输出 `['苹果', '桃', '梨']`。接下来，按索引赋值把桃换成橙，清单仍有三项。最后用 del 删除苹果，后面的元素依次前移，第二次输出 `['橙', '梨']`。此时再读下标 1，拿到的就是梨。每次插入或删除后，都要按新的排列判断位置。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2"
+      ],
+      "question_seq": 2,
+      "summary": "以水果列表 items = [\"苹果\", \"梨\"] 说明列表索引从 0 开始：items[1] 是“梨”、items[0] 是“苹果”，取值不移走元素；空列表 [] 直接取 items[0] 会报 IndexError，可先用 if items: 判断。append(\"桃\") 将“桃”加到末尾并直接修改原列表；insert(1, \"桃\") 按索引插入，使“桃”成为第二个元素、“梨”后移；items[1] = \"橙\" 按索引修改，del items[0] 删除指定元素。学生疑惑为何索引 1 取到第二个元素，并追问如何把元素放到第二个位置，已用 insert(1, \"桃\") 示例说明，并提醒插入或删除后索引位置会变化。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 139.52,
+          "hit_count": 4,
+          "best_distance": 0.28774118423461914
+        },
+        {
+          "event": "model_call",
+          "node": "assistant",
+          "duration_ms": 1275.89,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 1752,
+          "tokens_out": 92
+        },
+        {
+          "event": "model_call",
+          "node": "summary",
+          "duration_ms": 934.9,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 1216,
+          "tokens_out": 193
+        }
+      ]
+    },
+    {
+      "id": "Q4",
+      "question": "回到最开始的 items 示例，如果列表是空的，取第一个元素会怎样？",
+      "text": "如果 `items` 是空列表，直接取 `items[0]` 会引发 `IndexError`，因为空列表没有第一个元素 [2]。可以先判断是否为空，例如：\n\n```python\nitems = []\nif items:\n    print(items[0])\nelse:\n    print(\"清单为空\")\n```\n\n这里会输出“清单为空” [1]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 2,
+          "chunk_id": "14638a8d-f871-5d26-8aa9-36c59a5d62b9",
+          "heading_path": "列表的创建与索引",
+          "source": "水果摊把苹果和梨依次摆上柜台。用一对方括号把它们写成列表，元素之间用逗号隔开。等号左边的 items 是这份清单的名字。读下面的代码时，先猜一猜第二行会打印什么，再看第三行。\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\n第一行输出「梨」，第二行输出「苹果」。列表索引从 0 开始，所以 items[1] 取出第二个元素梨。可以在纸上把 0 写在苹果下面，把 1 写在梨下面。方括号里的数字就是这个位置的编号，也叫下标。取值不会把水果从清单中移走。\n\n如果柜台上一个水果也没有，清单就写成空列表 `[]`。空列表没有第一个元素，直接读取 items[0] 会引发 IndexError。可以先判断列表是否为空，再决定要不要取值。"
+        },
+        {
+          "number": 1,
+          "chunk_id": "c00b132c-e6b5-54a5-8414-02f97c1c262a",
+          "heading_path": "列表的创建与索引",
+          "source": "```python\nitems = []\nif items:\n    print(items[0])\nelse:\n    print(\"清单为空\")\n```\n\n这里输出「清单为空」。把第一行改成只含苹果的列表，就会输出「苹果」。注意，非空只能保证第一个位置存在。要安全地取第二个元素，还要确认列表中至少有两个元素。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2"
+      ],
+      "question_seq": 3,
+      "summary": "以水果列表 items = [\"苹果\", \"梨\"] 说明列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素；空列表 [] 直接取 items[0] 会报 IndexError，可用 if items: 先判断。append(\"桃\") 将桃加到末尾并直接修改原列表；insert(1, \"桃\") 按索引插入，使桃成为第二个元素、梨后移；items[1] = \"橙\" 按索引修改，del items[0] 删除指定元素。学生疑惑为何索引 1 取到第二个元素，并追问如何把元素放到第二个位置；本次确认空列表取第一个元素会触发 IndexError。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 104.89,
+          "hit_count": 4,
+          "best_distance": 0.2733306288719177
+        },
+        {
+          "event": "model_call",
+          "node": "assistant",
+          "duration_ms": 776.59,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 1953,
+          "tokens_out": 75
+        },
+        {
+          "event": "model_call",
+          "node": "summary",
+          "duration_ms": 830.97,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 1401,
+          "tokens_out": 180
+        }
+      ]
+    },
+    {
+      "id": "L3",
+      "question": null,
+      "text": "先预测：下面两行 `print` 会依次输出什么？\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"002\"])\nprint(students[\"001\"])\n```\n\n输出是「小雨」，然后「小林」。花括号里是字典，每一项写成“键:值”，键和值用冒号分隔，不同项之间用逗号隔开。`students[\"002\"]` 用方括号里的键 `\"002\"` 查值，得到「小雨」；`\"001\"` 同理查到「小林」。这里键是字符串，冒号只是键值分隔，查询时必须用方括号以及完全相同的键 [1]。\n\n补充：键是字符串时，`\"002\"` 和整数 `2` 不是同一个键，直接查不存在的键会报 `KeyError`；学号可能缺失时可用 `students.get(\"003\", \"尚未登记\")` 返回默认值。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "e25bcf0e-fbf2-5517-8763-0586c6586061",
+          "heading_path": "字典的创建与取值",
+          "source": "班级签到时，老师拿到的是学号，想知道对应的姓名。可以把每个学号和姓名配成一对，写在花括号里。每对中间用冒号分隔，左边的学号叫键，右边的姓名叫值。不同的键值对用逗号隔开。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"002\"])\nprint(students[\"001\"])\n```\n\n两行依次输出「小雨」和「小林」。在学生字典中，键 \"002\" 对应的值是「小雨」。即使先写小雨的记录、后写小林的记录，按相同学号查到的姓名也不会变。方括号里填的是要查找的键。\n\n为什么学号要加引号？这里把学号当作一串字符保存，可以保留开头的两个零。整数 2 和字符串 \"002\" 是不同的键。若字典里只有上面两个字符串键，直接读 `students[2]` 会引发 KeyError。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3"
+      ],
+      "question_seq": 3,
+      "summary": "以水果列表 items = [\"苹果\", \"梨\"] 说明列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素；空列表 [] 直接取 items[0] 会报 IndexError，可用 if items: 先判断。append(\"桃\") 将桃加到末尾并直接修改原列表；insert(1, \"桃\") 按索引插入，使桃成为第二个元素、梨后移；items[1] = \"橙\" 按索引修改，del items[0] 删除指定元素。学生疑惑为何索引 1 取到第二个元素，并追问如何把元素放到第二个位置；本次确认空列表取第一个元素会触发 IndexError。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 119.85,
+          "hit_count": 2,
+          "best_distance": 0.42267048358917236
+        },
+        {
+          "event": "model_call",
+          "node": "lecturer",
+          "duration_ms": 1150.14,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 491,
+          "tokens_out": 202
+        }
+      ]
+    },
+    {
+      "id": "L4",
+      "question": null,
+      "text": "先预测：运行下面的代码，三次 `print` 分别会输出什么？新增记录后字典有几个键？修改已有键的值后，键的数量会变吗？删除记录后还剩几个键？\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nstudents[\"003\"] = \"小安\"\nprint(len(students))\nstudents[\"002\"] = \"小宇\"\nprint(students[\"002\"], len(students))\ndel students[\"001\"]\nprint(len(students))\n```\n\n输出依次是 `3`、`小宇 3`、`2`。\n\n第一行：`\"003\"` 原本不在字典里，给尚不存在的键赋值会新增一条记录，所以 `len(students)` 是 3 [1]。第二行：`students[\"002\"] = \"小宇\"` 是对已有键重新赋值，只更新对应的值，同一个键不会重复出现，所以输出「小宇」且键的数量仍为 3 [1]。最后 `del students[\"001\"]` 按键删除整条记录，键的数量变为 2 [1]。\n\n补充：新增用「键不存在时赋值」，更新用「键已存在时赋值」，删除用 `del 字典[键]`；更新不会改变键的数量。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "1f7c9399-f978-5244-abb3-68da610b1e0d",
+          "heading_path": "字典的修改",
+          "source": "签到簿里已经有两位同学。新同学的学号是 \"003\"，姓名是「小安」。把姓名赋给这个尚不存在的键，字典就会增加一条记录。用 len 可以看到字典里有多少个键。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nstudents[\"003\"] = \"小安\"\nprint(len(students))\nstudents[\"002\"] = \"小宇\"\nprint(students[\"002\"], len(students))\ndel students[\"001\"]\nprint(len(students))\n```\n\n第一行输出 3。随后老师发现学号 \"002\" 的姓名应该是「小宇」，于是直接给这个键重新赋值。第二行输出「小宇 3」。给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。更正姓名时无需先删除旧记录，键的数量也不会增加。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4"
+      ],
+      "question_seq": 3,
+      "summary": "以水果列表 items = [\"苹果\", \"梨\"] 说明列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素；空列表 [] 直接取 items[0] 会报 IndexError，可用 if items: 先判断。append(\"桃\") 将桃加到末尾并直接修改原列表；insert(1, \"桃\") 按索引插入，使桃成为第二个元素、梨后移；items[1] = \"橙\" 按索引修改，del items[0] 删除指定元素。学生疑惑为何索引 1 取到第二个元素，并追问如何把元素放到第二个位置；本次确认空列表取第一个元素会触发 IndexError。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 115.64,
+          "hit_count": 1,
+          "best_distance": 0.4172915816307068
+        },
+        {
+          "event": "model_call",
+          "node": "lecturer",
+          "duration_ms": 1193.23,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 375,
+          "tokens_out": 267
+        }
+      ]
+    },
+    {
+      "id": "Q5",
+      "question": "刚才的 students 示例里，给字典里已有的键赋值，是先删掉旧值再新增一项吗？",
+      "text": "不是。给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次，无需先删除旧记录，键的数量也不会增加 [1]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "1f7c9399-f978-5244-abb3-68da610b1e0d",
+          "heading_path": "字典的修改",
+          "source": "签到簿里已经有两位同学。新同学的学号是 \"003\"，姓名是「小安」。把姓名赋给这个尚不存在的键，字典就会增加一条记录。用 len 可以看到字典里有多少个键。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nstudents[\"003\"] = \"小安\"\nprint(len(students))\nstudents[\"002\"] = \"小宇\"\nprint(students[\"002\"], len(students))\ndel students[\"001\"]\nprint(len(students))\n```\n\n第一行输出 3。随后老师发现学号 \"002\" 的姓名应该是「小宇」，于是直接给这个键重新赋值。第二行输出「小宇 3」。给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。更正姓名时无需先删除旧记录，键的数量也不会增加。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4"
+      ],
+      "question_seq": 4,
+      "summary": "以水果列表 items = [\"苹果\", \"梨\"] 说明列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素；空列表 [] 直接取 items[0] 会报 IndexError，可用 if items: 先判断。append(\"桃\") 将桃加到末尾并直接修改原列表；insert(1, \"桃\") 按索引插入，使桃成为第二个元素、梨后移；items[1] = \"橙\" 按索引修改，del items[0] 删除指定元素。学生疑惑为何索引 1 取到第二个元素，并追问如何把元素放到第二个位置；本次确认空列表取第一个元素会触发 IndexError。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 98.77,
+          "hit_count": 4,
+          "best_distance": 0.24824929237365723
+        },
+        {
+          "event": "model_call",
+          "node": "assistant",
+          "duration_ms": 483.96,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 2225,
+          "tokens_out": 34
+        },
+        {
+          "event": "model_call",
+          "node": "summary",
+          "duration_ms": 1223.79,
+          "attempt": 1,
+          "status": "error",
+          "tokens_in": null,
+          "tokens_out": null,
+          "error_code": "LengthFinishReasonError"
+        },
+        {
+          "event": "summary_failed",
+          "node": "answer",
+          "error_code": "LengthFinishReasonError"
+        }
+      ]
+    },
+    {
+      "id": "L5",
+      "question": null,
+      "text": "先预测一下：下面两行 `print` 分别会输出什么？\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\n第一行输出「小林」。这里先读里面的 `queue[1]`，得到第二个到场的学号 \"001\"，再去字典查姓名。第二行输出「小雨」，因为这次已经知道学号，可以直接查字典。学号末尾的数字与当天的排队位置没有必然联系。[1]\n\n本节要点：队列会变化，按排队位置取人适合用列表；登记信息相对稳定，按学号查姓名适合用字典。[1] 调整排队顺序时，只需修改列表。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "fe000773-655a-51e0-876f-01e4d8f913c5",
+          "heading_path": "列表与字典的选择",
+          "source": "运动会检录时，有人问“第二个到场的是谁”，也有人问“学号 002 是谁”。两个人都在找姓名，但一个提供了排队位置，另一个提供了学号。按排队位置取人适合用列表，按学号查姓名适合用字典。\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\n第一行输出「小林」。先读里面的 `queue[1]`，得到第二个到场的学号 \"001\"，再去字典查姓名。第二行输出「小雨」，因为这次已经知道学号，可以直接查字典。学号末尾的数字与当天的排队位置没有必然联系。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4",
+        "kp5"
+      ],
+      "question_seq": 4,
+      "summary": "以水果列表 items = [\"苹果\", \"梨\"] 说明列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素；空列表 [] 直接取 items[0] 会报 IndexError，可用 if items: 先判断。append(\"桃\") 将桃加到末尾并直接修改原列表；insert(1, \"桃\") 按索引插入，使桃成为第二个元素、梨后移；items[1] = \"橙\" 按索引修改，del items[0] 删除指定元素。学生疑惑为何索引 1 取到第二个元素，并追问如何把元素放到第二个位置；本次确认空列表取第一个元素会触发 IndexError。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 427.95,
+          "hit_count": 2,
+          "best_distance": 0.40414077043533325
+        },
+        {
+          "event": "model_call",
+          "node": "lecturer",
+          "duration_ms": 1250.0,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 475,
+          "tokens_out": 171
+        }
+      ]
+    },
+    {
+      "id": "Q3",
+      "question": "继续说说列表和字典该怎么选，如果我要按学号查姓名呢？",
+      "text": "按学号查姓名，适合用字典：把学号当键、姓名当值，如 `students = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}`，用 `students[\"002\"]` 直接得到「小雨」[1][2]。学号要加引号保留前导零，`\"002\"` 与整数 `2` 是不同的键，直接查 `students[2]` 会报 `KeyError`[2]；学号可能缺失时可用 `students.get(\"003\", \"尚未登记\")`，缺失时返回默认值且不新增记录[4]。\n\n如果问题变成“第二个到场的是谁”，就应按位置用列表，如 `queue[1]` 先取第二个学号，再查字典[1]。队列会变，登记信息相对稳定；调整排队顺序只需改列表[1][3]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "fe000773-655a-51e0-876f-01e4d8f913c5",
+          "heading_path": "列表与字典的选择",
+          "source": "运动会检录时，有人问“第二个到场的是谁”，也有人问“学号 002 是谁”。两个人都在找姓名，但一个提供了排队位置，另一个提供了学号。按排队位置取人适合用列表，按学号查姓名适合用字典。\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\n第一行输出「小林」。先读里面的 `queue[1]`，得到第二个到场的学号 \"001\"，再去字典查姓名。第二行输出「小雨」，因为这次已经知道学号，可以直接查字典。学号末尾的数字与当天的排队位置没有必然联系。"
+        },
+        {
+          "number": 2,
+          "chunk_id": "e25bcf0e-fbf2-5517-8763-0586c6586061",
+          "heading_path": "字典的创建与取值",
+          "source": "班级签到时，老师拿到的是学号，想知道对应的姓名。可以把每个学号和姓名配成一对，写在花括号里。每对中间用冒号分隔，左边的学号叫键，右边的姓名叫值。不同的键值对用逗号隔开。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"002\"])\nprint(students[\"001\"])\n```\n\n两行依次输出「小雨」和「小林」。在学生字典中，键 \"002\" 对应的值是「小雨」。即使先写小雨的记录、后写小林的记录，按相同学号查到的姓名也不会变。方括号里填的是要查找的键。\n\n为什么学号要加引号？这里把学号当作一串字符保存，可以保留开头的两个零。整数 2 和字符串 \"002\" 是不同的键。若字典里只有上面两个字符串键，直接读 `students[2]` 会引发 KeyError。"
+        },
+        {
+          "number": 4,
+          "chunk_id": "810935a5-8e47-5a68-b708-8d9c94fd1e62",
+          "heading_path": "字典的创建与取值",
+          "source": "```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students.get(\"003\", \"尚未登记\"))\n```\n\n这次输出「尚未登记」。学号可能缺失时，可以给 get 提供一个默认值。查询已有学号会返回姓名，查询缺失学号会返回默认值，字典中不会因此多出一条登记记录。"
+        },
+        {
+          "number": 3,
+          "chunk_id": "e69fbf9e-301e-5c17-b489-85d844671c83",
+          "heading_path": "列表与字典的选择",
+          "source": "假设小安暂时离队，队伍只剩 \"001\" 和 \"002\"。这时排第二的人变成了小雨，但按学号 \"002\" 查到的仍是小雨。只要登记信息没有变化，调整排队顺序时只需要修改列表。\n\n还可以用这个办法处理同名同学。两个人都叫小林时，给他们保留各自的学号，字典中的两个不同键就可以指向相同的姓名。队伍里记录学号，点名时再查姓名，便能分清两条记录。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4",
+        "kp5"
+      ],
+      "question_seq": 5,
+      "summary": "以水果列表 items = [\"苹果\", \"梨\"] 说明列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素；空列表 [] 直接取 items[0] 会报 IndexError，可用 if items: 先判断。append(\"桃\") 将桃加到末尾并直接修改原列表；insert(1, \"桃\") 按索引插入，使桃成为第二个元素、梨后移；items[1] = \"橙\" 按索引修改，del items[0] 删除指定元素。学生疑惑为何索引 1 取到第二个元素，并追问如何把元素放到第二个位置；本次确认空列表取第一个元素会触发 IndexError。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 120.65,
+          "hit_count": 4,
+          "best_distance": 0.29721224308013916
+        },
+        {
+          "event": "model_call",
+          "node": "assistant",
+          "duration_ms": 894.35,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 2146,
+          "tokens_out": 193
+        },
+        {
+          "event": "model_call",
+          "node": "summary",
+          "duration_ms": 1436.7,
+          "attempt": 1,
+          "status": "error",
+          "tokens_in": null,
+          "tokens_out": null,
+          "error_code": "LengthFinishReasonError"
+        },
+        {
+          "event": "summary_failed",
+          "node": "answer",
+          "error_code": "LengthFinishReasonError"
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "question": "今天天气怎么样",
+      "text": "依据不足，当前课程资料无法回答这个问题。可以回看《列表与字典的选择》[1]。",
+      "origin": "insufficient",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "fe000773-655a-51e0-876f-01e4d8f913c5",
+          "heading_path": "列表与字典的选择",
+          "source": "运动会检录时，有人问“第二个到场的是谁”，也有人问“学号 002 是谁”。两个人都在找姓名，但一个提供了排队位置，另一个提供了学号。按排队位置取人适合用列表，按学号查姓名适合用字典。\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\n第一行输出「小林」。先读里面的 `queue[1]`，得到第二个到场的学号 \"001\"，再去字典查姓名。第二行输出「小雨」，因为这次已经知道学号，可以直接查字典。学号末尾的数字与当天的排队位置没有必然联系。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4",
+        "kp5"
+      ],
+      "question_seq": 6,
+      "summary": "以水果列表 items = [\"苹果\", \"梨\"] 说明列表索引从 0 开始：items[1] 取第二个元素“梨”，items[0] 取第一个元素“苹果”，取值不会移走元素；空列表 [] 直接取 items[0] 会报 IndexError，可用 if items: 先判断。append(\"桃\") 将桃加到末尾并直接修改原列表；insert(1, \"桃\") 按索引插入，使桃成为第二个元素、梨后移；items[1] = \"橙\" 按索引修改，del items[0] 删除指定元素。学生疑惑为何索引 1 取到第二个元素，并追问如何把元素放到第二个位置；本次确认空列表取第一个元素会触发 IndexError。",
+      "trace": [
+        {
+          "event": "retrieval",
+          "duration_ms": 127.34,
+          "hit_count": 1,
+          "best_distance": 0.49619102478027344
+        },
+        {
+          "event": "model_call",
+          "node": "assistant",
+          "duration_ms": 553.38,
+          "attempt": 1,
+          "status": "ok",
+          "tokens_in": 1561,
+          "tokens_out": 2
+        },
+        {
+          "event": "fallback",
+          "node": "answer",
+          "error_code": "no_evidence"
+        }
+      ]
+    }
+  ],
+  "finished": "2026-12-16T22:21:49.060011+08:00"
+}
