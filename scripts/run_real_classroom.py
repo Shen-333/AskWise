@@ -41,7 +41,7 @@ async def main():
     p.add_argument(
         "--course",
         type=Path,
-        default=Path(__file__).resolve().parents[1] / "courses/python-list-dict",
+        default=Path(__file__).resolve().parents[1] / "courses/python-list-dict-v2",
     )
     p.add_argument("--segments", type=int, default=1)
     p.add_argument(

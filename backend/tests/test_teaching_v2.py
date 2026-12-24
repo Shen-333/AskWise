@@ -24,3 +24,21 @@ def test_versioned_lessons():
                 x in first.content
                 for x in ("students", "classmates", "变量名", "002", "小雨")
             )
+
+
+def test_teaching_contract():
+    from app.classroom.prompts.lecturer import lecture_prompt
+
+    data = load_course(V2)
+    system = "".join(
+        m.content
+        for m in lecture_prompt(
+            data.course.knowledge_points[2],
+            [type("Hit", (), {"heading_path": "字典", "content": "classmates"})()],
+            1,
+        )
+    )
+    assert all(
+        word in system
+        for word in ("变量名", "classmates", "预期输出", "思考题", "编号前留空格")
+    )

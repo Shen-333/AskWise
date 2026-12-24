@@ -26,7 +26,6 @@ from app.classroom.runner import start_classroom, apply_action
 from app.llm.client import ModelClient, new_llm
 from app.rag.ingest import load_course
 
-
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
@@ -81,8 +80,12 @@ class Trace(logging.Handler):
             self.records.append(event_data(record))
 
 
-async def run(cases):
-    data = load_course(ROOT / "courses/python-list-dict")
+async def run(cases, version="v1"):
+    data = load_course(
+        ROOT
+        / "courses"
+        / ("python-list-dict-v2" if version == "v2" else "python-list-dict")
+    )
     codes = [p.id for p in data.course.knowledge_points]
     model = new_llm()
     graph = build_graph(
@@ -183,10 +186,12 @@ if __name__ == "__main__":
         "--live", action="store_true", help="调用百炼与 DeepSeek，产生 API 费用"
     )
     cases = schedule()
-    if parser.parse_args().live:
+    parser.add_argument("--version", choices=["v1", "v2"], default="v1")
+    args = parser.parse_args()
+    if args.live:
         print("日志", configure_logging())
         with log_context(scope="evaluation"):
-            asyncio.run(run(cases))
+            asyncio.run(run(cases, args.version))
     else:
         for c in cases:
             print(c["id"], c["after"], c["question"])

@@ -57,15 +57,18 @@ async def generate_answer(assistant, summarizer, resources, state):
     reason = None
     origin = "model"
     try:
+        question = state["action"]["text"]
+        # 明确回指早先讲段时，当前标题可能将检索偏向错误章节。
+        earlier = any(word in question for word in ("最开始", "第一讲", "最初"))
         hits = await resources.retrieve(
-            query=state["action"]["text"] + "\n" + title,
+            query=question if earlier else question + "\n" + title,
             course_id=state["course_id"],
             version_id=state["version_id"],
             kp_ids=taught,
             top_k=4,
         )
         # 标题可能让无关问题勉强过线。仅在所有候选都偏弱时用原问题复核。
-        if hits and min(h.distance for h in hits) > 0.45:
+        if not earlier and hits and min(h.distance for h in hits) > 0.45:
             hits = await resources.retrieve(
                 query=state["action"]["text"],
                 course_id=state["course_id"],

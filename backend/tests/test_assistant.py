@@ -111,7 +111,7 @@ async def test_context_and_followup_across_segments():
         version_id=str(DATA.version_id),
         kp_ids=["kp1", "kp2"],
         top_k=4,
-        query="回到第一讲，为什么取到梨？\n列表的修改",
+        query="回到第一讲，为什么取到梨？",
     )
 
 
