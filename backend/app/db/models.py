@@ -9,8 +9,10 @@
 """
 
 from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import MetaData
+from sqlalchemy import ForeignKey, Index, MetaData, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.sql import func
 from sqlalchemy.types import DateTime
@@ -43,3 +45,77 @@ class TimestampMixin:
         onupdate=func.now(),
         nullable=False,
     )
+
+
+class Course(Base):
+    __tablename__ = "courses"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(unique=True)
+    title: Mapped[str]
+    description: Mapped[str]
+    goal: Mapped[list[str]] = mapped_column(JSONB)
+    estimated_minutes: Mapped[int]
+
+
+class KnowledgePoint(Base):
+    __tablename__ = "knowledge_points"
+    __table_args__ = (
+        UniqueConstraint("course_id", "seq", name="uq_kp_course_seq"),
+        UniqueConstraint("course_id", "code", name="uq_kp_course_code"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    course_id: Mapped[UUID] = mapped_column(ForeignKey("courses.id"))
+    code: Mapped[str]
+    seq: Mapped[int]
+    name: Mapped[str]
+    teaching_points: Mapped[list[str]] = mapped_column(JSONB)
+
+
+class CourseVersion(Base):
+    __tablename__ = "course_versions"
+    __table_args__ = (UniqueConstraint("course_id", "version_no"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    course_id: Mapped[UUID] = mapped_column(ForeignKey("courses.id"))
+    version_no: Mapped[str]
+    source_path: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        UniqueConstraint("version_id", "seq"),
+        Index("ix_chunks_version_kp", "version_id", "kp_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    version_id: Mapped[UUID] = mapped_column(ForeignKey("course_versions.id"))
+    kp_id: Mapped[UUID] = mapped_column(ForeignKey("knowledge_points.id"))
+    seq: Mapped[int]
+    heading_path: Mapped[str]
+    content: Mapped[str]
+
+
+class PresetMixin:
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    version_id: Mapped[UUID] = mapped_column(ForeignKey("course_versions.id"))
+    kp_id: Mapped[UUID] = mapped_column(ForeignKey("knowledge_points.id"))
+    chunk_id: Mapped[UUID] = mapped_column(ForeignKey("document_chunks.id"))
+    quote: Mapped[str]
+
+
+class PresetQuestion(PresetMixin, Base):
+    __tablename__ = "preset_questions"
+
+    content: Mapped[dict] = mapped_column(JSONB)
+
+
+class PresetNote(PresetMixin, Base):
+    __tablename__ = "preset_notes"
+
+    content: Mapped[str]
