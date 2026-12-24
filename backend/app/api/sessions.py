@@ -1,10 +1,12 @@
 """课堂基础信息。历史课堂只按开课时的版本读取。"""
 
+from contextlib import aclosing
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 
@@ -93,3 +95,22 @@ async def act(
         target, body.request_id, body.action, payload
     )
     return Accepted(operation_id=oid)
+
+
+class EventStream(StreamingResponse):
+    media_type = "text/event-stream"
+
+    async def stream_response(self, send):
+        # 连接可能在 yield 后、ASGI 写入期间中断，立即清理挂起的订阅。
+        async with aclosing(self.body_iterator):
+            await super().stream_response(send)
+
+
+@router.get("/{id}/events", response_class=EventStream)
+async def events(request: Request, room: OwnedSession, db: Database):
+    sid = room.id
+    db.close()
+    return EventStream(
+        request.app.state.operations.events.stream(sid),
+        headers={"X-Accel-Buffering": "no"},
+    )

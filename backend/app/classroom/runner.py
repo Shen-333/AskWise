@@ -215,12 +215,15 @@ async def apply_submission(
 
 
 async def retry_pending_node(
-    graph: CompiledStateGraph, session_id: str
+    graph: CompiledStateGraph,
+    session_id: str,
+    on_update: UpdateCallback | None = None,
+    on_event: Callable[[dict], None] | None = None,
 ) -> StateSnapshot:
     """仅在操作层确认重试载荷一致后恢复失败节点，保留已提交的动作。"""
     snapshot = await read_snapshot(graph, session_id)
     if snapshot.next in {("save_quiz",), ("save_submission",)}:
-        return await resume_pending_save(graph, session_id)
+        return await resume_pending_save(graph, session_id, on_update)
     if pending_interrupts(snapshot) or snapshot.next not in {
         ("lecture",),
         ("answer",),
@@ -228,4 +231,4 @@ async def retry_pending_node(
         ("grade",),
     }:
         raise ActionRejectedError("没有可重试节点")
-    return await _run(graph, session_id, None)
+    return await _run(graph, session_id, None, on_update, on_event)

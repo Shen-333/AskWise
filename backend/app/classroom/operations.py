@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.classroom import runner
+from app.classroom.events import EventBus
 from app.classroom.grading import validate_answers
 from app.classroom.graph import build_graph
 from app.classroom.lecture import LectureResources
@@ -113,6 +114,7 @@ class Operations:
         self.factory = factory
         self.locks = WeakValueDictionary()
         self.tasks = set()
+        self.events = EventBus()
 
     def lock(self, sid):
         return self.locks.setdefault(sid, asyncio.Lock())
@@ -173,7 +175,10 @@ class Operations:
             return oid
 
     def schedule(self, room, oid, action, payload, retry=False):
-        task = asyncio.create_task(self._execute(room, oid, action, payload, retry))
+        channel = self.events.start(room.id, oid, action)
+        task = asyncio.create_task(
+            self._execute(room, oid, action, payload, retry, channel)
+        )
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
 
@@ -183,29 +188,49 @@ class Operations:
                 update(Operation).where(Operation.id == oid).values(status=status)
             )
 
-    async def _execute(self, room, oid, action, payload, retry):
+    async def _execute(self, room, oid, action, payload, retry, channel):
+        callbacks = dict(on_event=channel.on_event, on_update=channel.on_update)
+        stage = {"start": "NOT_STARTED", "submit": "QUIZZING"}.get(
+            action, "AWAITING_ACTION"
+        )
         status = "failed"
         sid = str(room.id)
         try:
             async with self.factory(self.engine, room) as (graph, total):
                 if retry:
-                    snap = await runner.retry_pending_node(graph, sid)
+                    snap = await runner.retry_pending_node(graph, sid, **callbacks)
                 elif action == "start":
                     snap = await runner.start_classroom(
-                        graph, sid, str(room.course_id), str(room.version_id), total
+                        graph,
+                        sid,
+                        str(room.course_id),
+                        str(room.version_id),
+                        total,
+                        **callbacks,
                     )
                 elif action == "submit":
                     snap = await runner.apply_submission(
-                        graph, sid, dict(payload, request_id=str(oid))
+                        graph, sid, dict(payload, request_id=str(oid)), **callbacks
                     )
                 else:
-                    snap = await runner.apply_action(graph, sid, payload)
+                    snap = await runner.apply_action(graph, sid, payload, **callbacks)
+                stage = snap.values["stage"]
                 if not snap.values.get("quiz_error"):
                     status = "completed"
         except Exception as exc:
             logger.error("课堂操作失败 op=%s error=%s", oid, type(exc).__name__)
         finally:
-            await asyncio.to_thread(self._finish, oid, status)
+            # 与下次受理共用临界区，终态提交后才能关闭当前通道。
+            async with self.lock(room.id):
+                try:
+                    await asyncio.to_thread(self._finish, oid, status)
+                except Exception as exc:
+                    self.events.abort(room.id)
+                    logger.error(
+                        "操作终态写入失败 op=%s error=%s", oid, type(exc).__name__
+                    )
+                else:
+                    self.events.finish(room.id, stage, status)
 
     async def close(self):
         tasks = list(self.tasks)
