@@ -1,0 +1,40 @@
+id: python-list-dict
+version: "v1"
+name: Python 列表与字典入门
+description: 从水果清单到班级签到簿，练习按位置和按键存取数据。
+duration_minutes: 15
+objectives:
+  - 能用索引和键分别读取列表元素和字典中的值
+  - 能在列表和字典中增加、修改和删除数据
+  - 能根据查询条件选择列表或字典，并组合使用两者
+knowledge_points:
+  - id: kp1
+    name: 列表的创建与索引
+    points:
+      - 用方括号创建列表
+      - 理解索引从 0 开始
+      - 按索引取值并判断空列表
+  - id: kp2
+    name: 列表的修改
+    points:
+      - 用 append 追加
+      - 用 insert 插入
+      - 按索引修改和删除
+  - id: kp3
+    name: 字典的创建与取值
+    points:
+      - 用花括号创建字典
+      - 用字符串学号作键
+      - 按键查询并处理缺失
+  - id: kp4
+    name: 字典的修改
+    points:
+      - 新增键值对
+      - 更新已有键并比较数量
+      - 按键删除记录
+  - id: kp5
+    name: 列表与字典的选择
+    points:
+      - 按位置取值选列表
+      - 按学号查姓名选字典
+      - 组合使用位置与键
