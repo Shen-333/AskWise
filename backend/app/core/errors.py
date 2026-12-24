@@ -1,0 +1,24 @@
+"""API 错误码与公开提示。"""
+
+from fastapi.responses import JSONResponse
+
+ERRORS = {
+    "invalid_credentials": (401, "账号或密码错误"),
+    "unauthenticated": (401, "请先登录"),
+    "forbidden": (403, "无权访问该课堂"),
+    "invalid_origin": (403, "请求来源不可信"),
+    "invalid_request": (422, "请求参数有误"),
+}
+
+
+class ApiError(Exception):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def error_response(code: str) -> JSONResponse:
+    status, message = ERRORS[code]
+    return JSONResponse(
+        {"error": {"code": code, "message": message}}, status_code=status
+    )
