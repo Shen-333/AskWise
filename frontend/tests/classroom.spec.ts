@@ -100,9 +100,11 @@ test("九步课堂与失败恢复", async ({ page: p }) => {
     el.click();
   });
   await expect(p.locator(".result")).toContainText("3/4");
-  await expect(p.locator(".bad")).toContainText("正确答案 T");
+  await expect(p.locator(".bad")).toContainText("正确答案 正确");
   await p.locator(".question").nth(1).getByText("回看对应讲段").click();
   await expect(p.locator("#lecture-kp2 pre")).toBeInViewport();
+  await expect(p.locator(".metric")).toHaveCount(2);
+  await expect(p.locator(".metric b")).toHaveText(["2/2", "1/2"]);
   await snap(p, "review");
   await button(p, "结束课堂").click();
   await p.getByText("返回课程入口").click();
@@ -192,6 +194,12 @@ test("快捷追问不重复且不覆盖手写问题", async ({ page: p }) => {
   for (let i = 0; i < 2; i++) await button(p, "继续讲解").click();
   const quick = button(p, "students 可以改名吗？");
   await expect(quick).toBeVisible();
+  const third = p.locator("#lecture-kp3");
+  await expect(third).toContainText("变量名");
+  await expect(third).toContainText("classmates");
+  await expect(third.locator(".output")).toContainText("小雨");
+  await expect(third.locator("pre")).toBeInViewport();
+  await snap(p, "third");
   const field = p.getByLabel("向助教提问");
   await field.fill("保留这条问题");
   await p.getByLabel("演示选项").selectOption("action");
@@ -206,4 +214,31 @@ test("快捷追问不重复且不覆盖手写问题", async ({ page: p }) => {
   await expect(p.locator(".assistant")).toHaveCount(2);
   await expect(p.locator(".feed")).toContainText("classmates");
   await expect(p.locator("nav")).toContainText("3/5");
+});
+
+test("复制代码不包含输出，拒绝权限时可手动选择", async ({ page: p }) => {
+  await enter(p);
+  await expect(p.locator(".output")).toContainText("梨");
+  await p.evaluate(() => {
+    let data = "";
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (v: string) => {
+          data = v;
+        },
+        readText: async () => data,
+      },
+    });
+  });
+  await button(p, "复制代码").click();
+  await expect(button(p, "已复制")).toBeVisible();
+  expect(await p.evaluate(() => navigator.clipboard.readText())).toBe(
+    await p.locator(".python code").textContent(),
+  );
+  await p.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined }),
+  );
+  await button(p, "已复制").click();
+  await expect(button(p, "复制失败，请手动选择")).toBeVisible();
 });

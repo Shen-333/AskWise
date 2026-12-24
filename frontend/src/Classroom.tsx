@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { LessonText, display, breakdown } from "./LessonText";
 import Markdown from "react-markdown";
 import {
   BookOpen,
@@ -85,7 +86,7 @@ function Source({
       {data ? (
         <>
           <b>{data.heading_path}</b>
-          <Markdown>{data.content}</Markdown>
+          <LessonText text={data.content} />
         </>
       ) : error ? (
         <div role="alert">
@@ -213,7 +214,14 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   }, [id]);
   useEffect(() => {
     const el = feed.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    const latest = el.lastElementChild;
+    if (!stream && latest?.id.startsWith("lecture-")) {
+      el.scrollTop +=
+        latest.getBoundingClientRect().top -
+        el.getBoundingClientRect().top -
+        20;
+    } else el.scrollTop = el.scrollHeight;
   }, [stream, room?.messages.length]);
   useEffect(() => {
     const nav = document.querySelector("nav>div");
@@ -329,9 +337,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                 {m.role === "student" ? (
                   <p>{m.content}</p>
                 ) : (
-                  <Markdown skipHtml components={{ img: () => null }}>
-                    {m.content}
-                  </Markdown>
+                  <LessonText text={m.content} />
                 )}
                 {m.citations.map((c) => (
                   <button
@@ -347,7 +353,9 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
             {stream && (
               <article>
                 <Speaker role={stream.role} />
-                <Markdown>{stream.text}</Markdown>
+                <Markdown skipHtml components={{ img: () => null }}>
+                  {stream.text}
+                </Markdown>
               </article>
             )}
           </div>
@@ -454,6 +462,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                     <strong>
                       答对 {submission.score}/{submission.total}
                     </strong>
+                    {breakdown(quiz.questions, answers)}
                     <p>
                       {wrong.length
                         ? "建议复习" +
@@ -481,9 +490,15 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                         : q.type === "true_false"
                           ? "判断题"
                           : "单选题"}
-                      　{heading(q.kp_id)}
+                      {" · "}
+                      {heading(q.kp_id)}
                     </small>
-                    <h4>{q.stem}</h4>
+                    {quiz.origin === "preset" && (
+                      <small> · 本题来自预置题库</small>
+                    )}
+                    <div className="stem">
+                      <LessonText text={q.stem} />
+                    </div>
                     {!submission ? (
                       q.type === "fill_blank" ? (
                         <input
@@ -523,10 +538,16 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                             q.answer === answers[q.id]?.trim() ? "" : "bad"
                           }
                         >
-                          你的答案 {answers[q.id]?.trim() || "未答"}　正确答案{" "}
-                          {q.answer}
+                          {answers[q.id]?.trim()
+                            ? q.answer === answers[q.id].trim()
+                              ? "正确"
+                              : "错误"
+                            : "漏答"}{" "}
+                          · 你的答案 {display(q, answers[q.id]?.trim())}
+                          <br />
+                          正确答案 {display(q, q.answer)}
                         </b>
-                        <p>{q.explanation}</p>
+                        <LessonText text={q.explanation ?? ""} />
                         <button className="cite" onClick={() => open(q.kp_id)}>
                           查看原文
                         </button>

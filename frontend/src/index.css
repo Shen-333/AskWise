@@ -709,3 +709,77 @@ aside {
     flex-wrap: wrap;
   }
 }
+
+.python {
+  background: #193837;
+  border-radius: 12px;
+  color: #ecf8f3;
+  margin: 16px 0;
+  overflow: hidden;
+}
+.python figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  color: #aad8c7;
+  font-size: 13px;
+  border-bottom: 1px solid #ffffff20;
+}
+.python button,
+.python button:hover:not(:disabled) {
+  background: transparent;
+  color: white;
+  border: 0;
+  font-weight: 400;
+  padding: 4px;
+}
+.python button svg {
+  width: 15px;
+}
+.python pre {
+  margin: 0;
+  padding: 12px 16px;
+}
+.highlight {
+  background: #225248;
+}
+.str {
+  color: #ffd69a;
+}
+.num {
+  color: #b6c5ff;
+}
+.kw {
+  color: #6de8cb;
+}
+.comment {
+  color: #b0c8c4;
+}
+.output {
+  background: var(--soft);
+  border-left: 3px solid var(--g);
+  padding: 10px 16px;
+  margin: 12px 0;
+}
+.output b {
+  font-size: 13px;
+  color: var(--g);
+  display: block;
+}
+.output samp {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.stem {
+  font-weight: 600;
+}
+.stem p {
+  white-space: pre-line;
+}
+.metric {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0;
+  gap: 12px;
+}

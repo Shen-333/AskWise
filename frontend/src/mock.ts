@@ -64,6 +64,42 @@ const lessons = [
     ) +
     "先取第一位的学号，再查姓名，结果是 **小雨**。",
 ];
+const outputs = [
+  "梨\n苹果",
+  "['苹果', '梨', '桃']",
+  "小雨",
+  "3\n小宇 3\n2",
+  "小林\n小雨",
+];
+const revisedLessons = revisedSections.map((section, i) => {
+  const [intro, source, rest] = section.trim().split("```");
+  const snippet = source.replace(/^python\n/, "").trimEnd();
+  const note = rest.trim().split("\n\n")[0];
+  const explanation =
+    i === 2
+      ? [
+          '第一行，`students` 是给这份字典取的**变量名**。`=` 把右侧的字典赋给它。花括号 `{}` 创建字典，冒号连接键和值，例如学号 `"002"` 对应姓名「小雨」。',
+          '第二行，先找到 `students`，再用方括号里的字符串键 `"002"` 查询姓名，最后由 `print` 打印结果。引号保留开头的零，整数 `2` 在这份字典里查不到。',
+          '变量名可以改成 `classmates`。赋值和读取两处都要改，查找时写 `classmates["002"]`。',
+        ].join("\n\n")
+      : note;
+  const thought = [
+    "把下标换成 0，会取到什么？",
+    "如果用 insert 把桃放到第二位，梨会移到哪里？",
+    "把字典改名为 classmates 后，怎样打印小林？",
+    "再修改一次已有学号的姓名，记录数会增加吗？",
+    "只知道到场位置，你会先查哪份数据？",
+  ][i];
+  return (
+    intro.trim() +
+    code(snippet) +
+    explanation +
+    "\n\n预期输出：" +
+    outputs[i] +
+    "\n\n**想一想**　" +
+    thought
+  );
+});
 const bank = [
   [
     "kp1",
@@ -331,7 +367,11 @@ export const mock = {
         if (n >= 5 || r.quiz || (action === "start" && n))
           throw Error("不能继续讲解");
         const kp = "kp" + (n + 1);
-        await message("lecturer", lessons[n], kp);
+        await message(
+          "lecturer",
+          r.session.version_id === "v2" ? revisedLessons[n] : lessons[n],
+          kp,
+        );
         if (r.session.version_id === "v2") r.suggestions = suggestions[kp];
         taught.push(kp);
         r.progress.next_segment = n + 2;
