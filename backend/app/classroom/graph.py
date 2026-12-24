@@ -59,7 +59,10 @@ def build_graph(
     builder.add_node("lecture", lecture)
     builder.add_node("await_action", await_action)
     builder.add_node("answer", answer)
-    builder.add_node("generate_quiz", make_generate_quiz_node(examiner))
+    builder.add_node(
+        "generate_quiz",
+        make_generate_quiz_node(examiner, lecture_resources, repository),
+    )
     builder.add_node(
         "save_quiz", repository.save_quiz if repository is not None else save_quiz
     )
@@ -78,7 +81,11 @@ def build_graph(
         {"ask": "answer", "continue": "lecture", "quiz": "generate_quiz"},
     )
     builder.add_edge("answer", "await_action")
-    builder.add_edge("generate_quiz", "save_quiz")
+    builder.add_conditional_edges(
+        "generate_quiz",
+        lambda state: "retry" if state.get("quiz_error") else "ready",
+        {"retry": "await_action", "ready": "save_quiz"},
+    )
     builder.add_edge("save_quiz", "await_submission")
     builder.add_edge("await_submission", "grade")
     builder.add_edge("grade", "save_submission")

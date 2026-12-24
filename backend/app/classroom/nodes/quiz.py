@@ -6,7 +6,11 @@ from collections.abc import Awaitable, Callable
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 
+from app.classroom.examiner import generate_exam
+from app.classroom.lecture import LectureResources
+from app.db.repository import ClassroomRepository
 from app.classroom.llm_mock import MockChatModel
+from app.classroom.quiz_validation import QuizUnavailable
 from app.classroom.schemas import QuizOutput
 from app.llm.client import ModelClient
 from app.classroom.state import ClassroomState, GradingResult
@@ -18,16 +22,31 @@ Node = Callable[[ClassroomState], Awaitable[dict]]
 Examiner = BaseChatModel | ModelClient | Callable[[frozenset[str]], BaseChatModel]
 
 
-def make_generate_quiz_node(examiner: Examiner) -> Node:
+def make_generate_quiz_node(
+    examiner: Examiner,
+    resources: LectureResources | None = None,
+    repository: ClassroomRepository | None = None,
+) -> Node:
     """创建出题节点：调用出题官，校验题目并确认知识点都已讲过。"""
 
     async def generate_quiz(state: ClassroomState) -> dict:
         taught = frozenset(state.get("taught_kps", []))
+        if not taught:
+            raise ValueError("尚未讲解，不能出题")
         model = (
             examiner
             if isinstance(examiner, (BaseChatModel, ModelClient))
             else examiner(taught)
         )
+        if not isinstance(model, MockChatModel):
+            if resources is not None:
+                try:
+                    return await generate_exam(model, resources, state, repository)
+                except QuizUnavailable as exc:
+                    return {"quiz_error": str(exc), "stage": "AWAITING_ACTION"}
+            if repository is not None:
+                raise ValueError("持久化出题必须提供课程资料")
+        # 保留无教材的适配器测试与按讲段范围选卷的模拟脚本。
         scope = "、".join(sorted(taught))
         reply = await model.ainvoke(
             [

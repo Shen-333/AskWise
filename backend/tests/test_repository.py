@@ -271,3 +271,42 @@ async def test_quiz_immediately_after_first_lesson(classroom):
     assert len(draft) == 3
     assert {q["kp_id"] for q in draft} == {"kp1"}
     assert {q["chunk_id"] for q in draft} == {str(uuid5(data.version_id, "1"))}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("has_hits", [True, False])
+async def test_examiner_sources_persisted(classroom, has_hits):
+    import json
+    from app.classroom.nodes.quiz import make_generate_quiz_node
+    from app.classroom.schemas import QuizOutput
+    from app.llm.client import ModelClient
+
+    repo, conn, data, state = classroom
+    state.update(taught_kps=["kp1", "kp2"])
+    hits = [
+        Hit(
+            str(uuid5(data.version_id, str(seq))),
+            code,
+            data.chunks[seq - 1].heading,
+            data.chunks[seq - 1].content,
+            0.15,
+        )
+        for seq, code in [(1, "kp1"), (3, "kp2")]
+    ]
+    client = AsyncMock()
+    items = [
+        dict(q, source_ref=1 if q["kp_id"] == "kp1" else 2) for q in QUIZ_QUESTIONS
+    ]
+    client.ainvoke.return_value = AIMessage(content=json.dumps({"questions": items}))
+    resources = LectureResources(data, AsyncMock(return_value=hits if has_hits else []))
+    generate = make_generate_quiz_node(
+        ModelClient(client, "examiner", 900, schema=QuizOutput), resources, repo
+    )
+    generated = await generate(state)
+    saved = repo.save_quiz({**state, **generated})
+    assert saved["quiz_origin"] == ("model" if has_hits else "preset")
+    assert len(saved["quiz_draft"]) == (3 if has_hits else 2)
+    assert client.ainvoke.await_count == int(has_hits)
+    assert [q["chunk_id"] for q in saved["quiz_draft"]] == [
+        q["chunk_id"] for q in generated["quiz_draft"]
+    ]

@@ -1,4 +1,4 @@
-"""任务 2.5，运行真实讲师与助教。默认只生成第一讲。"""
+"""运行真实讲师、助教和可选的出题官。默认只生成第一讲。"""
 
 import argparse
 import asyncio
@@ -12,7 +12,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from app.core.logging import configure_logging, log_context
 from app.classroom.graph import build_graph
 from app.classroom.lecture import LectureResources
-from app.classroom.mock_scenario import build_mock_models
+from app.classroom.schemas import QuizOutput
+from app.classroom.quiz_validation import public_questions
 from app.classroom.prompts.assistant import Summary
 from app.classroom.runner import start_classroom, apply_action
 from app.llm.client import ModelClient, new_llm
@@ -46,17 +47,19 @@ async def main():
     p.add_argument(
         "--ask", action="append", default=[], help="最后一讲结束后提问，可多次传入"
     )
+    p.add_argument(
+        "--quiz", action="store_true", help="讲解和追问后生成随堂测验，只展示公开题面"
+    )
     args = p.parse_args()
     data = load_course(args.course)
     codes = [point.id for point in data.course.knowledge_points]
     if not 1 <= args.segments <= len(codes):
         p.error("讲段数超出课程范围")
-    models = build_mock_models()
     model = new_llm()
     graph = build_graph(
         ModelClient(model, "lecturer", 600),
         ModelClient(model, "assistant", 400),
-        models.examiner,
+        ModelClient(model, "examiner", 900, schema=QuizOutput),
         codes,
         InMemorySaver(),
         lecture_resources=LectureResources(data),
@@ -93,6 +96,18 @@ async def main():
             values["stage"],
         )
         print("互动摘要", values["summary"], "困惑知识点", values["confusion"])
+
+    if args.quiz:
+        snap = await apply_action(graph, session, {"type": "quiz"})
+        values = snap.values
+        if values.get("quiz_error"):
+            print(values["quiz_error"])
+            return
+        print("测验来源", values["quiz_origin"])
+        for q in public_questions(values["quiz_draft"]):
+            print(q["seq"], q["kp_id"], q["stem"])
+            for option in q["options"]:
+                print(option["id"], option["text"])
 
 
 if __name__ == "__main__":

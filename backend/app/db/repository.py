@@ -214,6 +214,20 @@ class ClassroomRepository:
                 update.update(question_seq=number, **(saved.memory_delta or {}))
             return update
 
+    def question_sources(self, state: ClassroomState) -> dict[str, tuple[str, str]]:
+        """返回已讲范围在数据库内的分块、业务编码和原文。"""
+        with self._transaction(state) as (db, room):
+            rows = db.execute(
+                select(DocumentChunk.id, KnowledgePoint.code, DocumentChunk.content)
+                .join(KnowledgePoint)
+                .where(
+                    DocumentChunk.version_id == room.version_id,
+                    KnowledgePoint.course_id == room.course_id,
+                    KnowledgePoint.code.in_(state["taught_kps"]),
+                )
+            )
+            return {str(key): (code, body) for key, code, body in rows}
+
     def save_quiz(self, state: ClassroomState):
         op = state["quiz_op_id"]
         with self._transaction(state) as (db, room):

@@ -153,7 +153,7 @@ class ModelClient:
                 if attempt == 2 or not _retryable(exc):
                     raise
 
-    async def ainvoke(self, messages):
+    async def ainvoke(self, messages, *, transform=None):
         """请求 JSON 对象。数组型根模型通过 questions 信封传输，返回时还原数组。"""
         root = self.schema is not None and self.schema.__pydantic_root_model__
         instruction = (
@@ -178,7 +178,17 @@ class ModelClient:
                     if not root and not isinstance(value, dict):
                         raise OutputError("需要 JSON 对象")
                     if self.schema:
-                        content = self.schema.model_validate(value).model_dump_json()
+                        validated = self.schema.model_validate(value)
+                        # 范围和来源错误也在同一次尝试内记录，避免节点再叠加重试。
+                        content = (
+                            validated.model_dump_json()
+                            if transform is None
+                            else json.dumps(
+                                transform(validated),
+                                ensure_ascii=False,
+                                allow_nan=False,
+                            )
+                        )
                     else:
                         content = json.dumps(value, ensure_ascii=False, allow_nan=False)
                     return AIMessage(

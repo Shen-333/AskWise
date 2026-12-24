@@ -20,7 +20,7 @@ def await_action(state: ClassroomState) -> dict:
         }
     )
     action = ActionPayload.model_validate(payload)
-    return {"action": action.model_dump(exclude_none=True)}
+    return {"action": action.model_dump(exclude_none=True), "quiz_error": None}
 
 
 def await_submission(state: ClassroomState) -> dict:

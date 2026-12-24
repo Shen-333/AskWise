@@ -90,7 +90,7 @@ class QuizQuestion(BaseModel):
     answer: NonEmptyStr
     explanation: NonEmptyStr
     kp_id: NonEmptyStr
-    source_ref: int = Field(ge=1)
+    source_ref: int = Field(ge=1, strict=True)
 
     @model_validator(mode="after")
     def _check_options(self) -> "QuizQuestion":
@@ -98,6 +98,8 @@ class QuizQuestion(BaseModel):
         ids = [option.id for option in self.options]
         if len(set(ids)) != len(ids):
             raise ValueError("同一题内的选项 ID 不能重复")
+        if len({option.text for option in self.options}) != len(ids):
+            raise ValueError("同一题内选项内容不能重复")
         if self.answer not in ids:
             raise ValueError("答案必须是本题的选项 ID")
 
