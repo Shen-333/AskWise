@@ -7,14 +7,15 @@
 from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
-from app.core.logging import log_context
 
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, Interrupt, StateSnapshot
 from pydantic import ValidationError
 
+from app.classroom.grading import validate_answers
 from app.classroom.schemas import ActionPayload, SubmissionPayload
 from app.classroom.state import ClassroomState
+from app.core.logging import log_context
 
 # 节点更新回调，参数是节点名和本次更新的字段
 UpdateCallback = Callable[[str, dict], None]
@@ -185,15 +186,11 @@ async def apply_submission(
         raise ActionRejectedError("当前阶段不能交卷")
 
     submission = _parse_submission(payload)
-    options = {
-        question["id"]: {option["id"] for option in question["options"]}
-        for question in values.get("quiz_draft", [])
-    }
-    for question_id, option_id in submission["answers"].items():
-        if question_id not in options:
-            raise ActionRejectedError(f"题目 {question_id} 不属于本次测验")
-        if option_id not in options[question_id]:
-            raise ActionRejectedError(f"选项 {option_id} 不属于题目 {question_id}")
+    # 中断恢复前先拒绝非法请求，判分节点再独立核对原卷。
+    try:
+        validate_answers(values.get("quiz_draft", []), submission["answers"])
+    except ValueError as exc:
+        raise ActionRejectedError(str(exc)) from exc
 
     return await _run(
         graph, session_id, Command(resume=submission), on_update, on_event

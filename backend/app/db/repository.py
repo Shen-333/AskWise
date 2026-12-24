@@ -228,6 +228,66 @@ class ClassroomRepository:
             )
             return {str(key): (code, body) for key, code, body in rows}
 
+    @staticmethod
+    def _questions(db: Session, quiz_id: UUID, *, review: bool = False) -> list[dict]:
+        """答题时只查题面和定位字段，提交后才补充答案和解析。"""
+        fields = [
+            Question.id,
+            Question.type,
+            Question.stem,
+            Question.options,
+            KnowledgePoint.code.label("kp_id"),
+            Question.chunk_id,
+        ]
+        if review:
+            fields.extend([Question.answer, Question.explanation])
+        rows = db.execute(
+            select(*fields)
+            .select_from(Question)
+            .join(KnowledgePoint)
+            .where(Question.quiz_id == quiz_id)
+            .order_by(Question.seq)
+        ).mappings()
+        questions = [
+            dict(row, id=str(row["id"]), chunk_id=str(row["chunk_id"])) for row in rows
+        ]
+        if not questions:
+            raise ValueError("测验没有题目")
+        return questions
+
+    def grading_questions(self, state: ClassroomState) -> list[dict]:
+        """独立只读查询，不获取写事务使用的课堂行锁。"""
+        with Session(self.engine, join_transaction_mode="create_savepoint") as db:
+            quiz_id = UUID(state["quiz_id"])
+            quiz = db.scalar(
+                select(Quiz.id)
+                .join(ClassroomSession)
+                .where(
+                    Quiz.id == quiz_id,
+                    ClassroomSession.id == UUID(state["session_id"]),
+                    ClassroomSession.course_id == UUID(state["course_id"]),
+                    ClassroomSession.version_id == UUID(state["version_id"]),
+                    ClassroomSession.status == "active",
+                )
+            )
+            if quiz is None:
+                raise ValueError("测验不存在或不属于当前进行中的课堂")
+            rows = db.execute(
+                select(
+                    Question.id, Question.options, Question.answer, KnowledgePoint.code
+                )
+                .join(KnowledgePoint)
+                .where(Question.quiz_id == quiz_id)
+                .order_by(Question.seq)
+            )
+            questions = [
+                dict(id=str(key), options=options, answer=answer, kp_id=code)
+                for key, options, answer, code in rows
+            ]
+            if not questions:
+                raise ValueError("测验没有题目")
+            return questions
+
     def save_quiz(self, state: ClassroomState):
         op = state["quiz_op_id"]
         with self._transaction(state) as (db, room):
@@ -268,25 +328,7 @@ class ClassroomRepository:
                             explanation=item["explanation"],
                         )
                     )
-            rows = db.execute(
-                select(Question, KnowledgePoint.code)
-                .join(KnowledgePoint)
-                .where(Question.quiz_id == quiz.id)
-                .order_by(Question.seq)
-            )
-            draft = [
-                dict(
-                    id=str(q.id),
-                    kp_id=code,
-                    chunk_id=str(q.chunk_id),
-                    type=q.type,
-                    stem=q.stem,
-                    options=q.options,
-                    answer=q.answer,
-                    explanation=q.explanation,
-                )
-                for q, code in rows
-            ]
+            draft = self._questions(db, quiz.id)
             return dict(
                 quiz_id=str(quiz.id),
                 quiz_origin=quiz.origin,
@@ -322,6 +364,7 @@ class ClassroomRepository:
                 db.add(saved)
                 db.flush()
             return dict(
+                quiz_draft=self._questions(db, quiz.id, review=True),
                 submission_id=str(saved.id),
                 submission_request_id=saved.op_id,
                 grading_result=saved.result,

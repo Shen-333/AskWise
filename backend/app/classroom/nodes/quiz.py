@@ -7,13 +7,14 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 
 from app.classroom.examiner import generate_exam
+from app.classroom.grading import grade_answers
 from app.classroom.lecture import LectureResources
-from app.db.repository import ClassroomRepository
 from app.classroom.llm_mock import MockChatModel
 from app.classroom.quiz_validation import QuizUnavailable
 from app.classroom.schemas import QuizOutput
+from app.classroom.state import ClassroomState
+from app.db.repository import ClassroomRepository
 from app.llm.client import ModelClient
-from app.classroom.state import ClassroomState, GradingResult
 
 Node = Callable[[ClassroomState], Awaitable[dict]]
 
@@ -84,27 +85,16 @@ def save_quiz(state: ClassroomState) -> dict:
     return {"quiz_id": quiz_id, "quiz_draft": questions, "stage": "QUIZZING"}
 
 
-def grade(state: ClassroomState) -> dict:
-    """按题目 ID 比较选项 ID，未作答算错；只做计算，不调用模型。"""
-    answers = state.get("submitted_answers", {})
-    wrong_ids: list[str] = []
-    wrong_kps: list[str] = []
-    for question in state["quiz_draft"]:
-        question_id = question["id"]
-        if answers.get(question_id) == question["answer"]:
-            continue
-        wrong_ids.append(question_id)
-        if question["kp_id"] not in wrong_kps:
-            wrong_kps.append(question["kp_id"])
-
-    total = len(state["quiz_draft"])
-    result: GradingResult = {
-        "score": total - len(wrong_ids),
-        "total": total,
-        "wrong_question_ids": wrong_ids,
-        "wrong_kps": wrong_kps,
-    }
-    return {"grading_result": result}
+def grade(
+    state: ClassroomState,
+    *,
+    read_questions: Callable[[ClassroomState], list[dict]] | None = None,
+) -> dict:
+    """数据库模式只认原卷，未注入读取函数时沿用内存演示。"""
+    questions = (
+        read_questions(state) if read_questions is not None else state["quiz_draft"]
+    )
+    return {"grading_result": grade_answers(questions, state["submitted_answers"])}
 
 
 def save_submission(state: ClassroomState) -> dict:

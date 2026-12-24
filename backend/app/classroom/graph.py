@@ -3,13 +3,13 @@
 图定义与检查点保存器解耦：内存演示和 PostgreSQL 续课共用同一份图。
 """
 
+from functools import partial
+
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from app.db.repository import ClassroomRepository
-from app.classroom.nodes.teaching import with_persistence
 from app.classroom.lecture import LectureResources
 from app.classroom.nodes import (
     await_action,
@@ -22,8 +22,10 @@ from app.classroom.nodes import (
     save_submission,
 )
 from app.classroom.nodes.quiz import Examiner
-from app.llm.client import ModelClient
+from app.classroom.nodes.teaching import with_persistence
 from app.classroom.state import ClassroomState
+from app.db.repository import ClassroomRepository
+from app.llm.client import ModelClient
 
 
 def _route_action(state: ClassroomState) -> str:
@@ -67,7 +69,12 @@ def build_graph(
         "save_quiz", repository.save_quiz if repository is not None else save_quiz
     )
     builder.add_node("await_submission", await_submission)
-    builder.add_node("grade", grade)
+    grader = (
+        grade
+        if repository is None
+        else partial(grade, read_questions=repository.grading_questions)
+    )
+    builder.add_node("grade", grader)
     builder.add_node(
         "save_submission",
         repository.save_submission if repository is not None else save_submission,

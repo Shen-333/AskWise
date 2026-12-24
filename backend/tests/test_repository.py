@@ -1,78 +1,30 @@
 """在独立测试库运行。外层事务隔离夹具，每个节点使用自己的保存点。"""
 
-import os
-from pathlib import Path
-from uuid import UUID, uuid4, uuid5
 from unittest.mock import AsyncMock
+from uuid import UUID, uuid4, uuid5
 
 import pytest
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
-from sqlalchemy import create_engine, select, func
-from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
 
 from app.classroom.graph import build_graph
 from app.classroom.lecture import LectureResources
-from app.classroom.mock_scenario import SEGMENT_KPS, QUIZ_QUESTIONS, build_mock_models
+from app.classroom.mock_scenario import QUIZ_QUESTIONS, SEGMENT_KPS, build_mock_models
 from app.classroom.runner import (
-    start_classroom,
     apply_action,
     apply_submission,
-    new_classroom_state,
+    start_classroom,
 )
 from app.db.models import (
     ClassroomMessage,
-    ClassroomSession,
     DocumentChunk,
     MessageCitation,
     Question,
     Quiz,
     Submission,
-    User,
 )
-from app.db.repository import ClassroomRepository
-from app.rag.ingest import _save_course, load_course
 from app.rag.retriever import Hit
-
-pytestmark = pytest.mark.skipif(
-    os.getenv("ASKWISE_TEST_DB") != "1", reason="需要迁移后的独立测试库"
-)
-
-
-@pytest.fixture
-def classroom():
-    from app.config import settings
-
-    assert (
-        make_url(settings.database_url).database
-        != make_url(settings.test_database_url).database
-    )
-    engine = create_engine(settings.test_database_url)
-    data = load_course(Path(__file__).resolve().parents[2] / "courses/python-list-dict")
-    data.course.id = uuid4().hex
-    try:
-        with engine.connect() as conn:
-            conn.begin()
-            with Session(conn) as db:
-                _save_course(db, data)
-                user = User(username=uuid4().hex, password_hash="fixture")
-                db.add(user)
-                db.flush()
-                room = ClassroomSession(
-                    user_id=user.id,
-                    course_id=data.course_id,
-                    version_id=data.version_id,
-                )
-                db.add(room)
-                db.flush()
-                state = new_classroom_state(
-                    str(room.id), str(data.course_id), str(data.version_id), 2
-                )
-                db.commit()
-            yield ClassroomRepository(conn), conn, data, state
-    finally:
-        engine.dispose()
 
 
 def count(conn, table, **where):
@@ -277,6 +229,7 @@ async def test_quiz_immediately_after_first_lesson(classroom):
 @pytest.mark.parametrize("has_hits", [True, False])
 async def test_examiner_sources_persisted(classroom, has_hits):
     import json
+
     from app.classroom.nodes.quiz import make_generate_quiz_node
     from app.classroom.schemas import QuizOutput
     from app.llm.client import ModelClient
