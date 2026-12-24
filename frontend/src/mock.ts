@@ -1,0 +1,299 @@
+import type {
+  Action,
+  Answers,
+  Message,
+  Question,
+  Role,
+  Room,
+  StreamEvent,
+} from "./types";
+import { course, heading } from "./types";
+import material from "../../courses/python-list-dict/materials.md?raw";
+
+const sections = material.split(/^## .+\r?$/m).slice(1);
+const code = (body: string) => "\n\n```python\n" + body + "\n```\n\n";
+const items = 'items = ["苹果", "梨"]\n';
+const lessons = [
+  "先猜一猜，下面的代码会依次打印哪两种水果？" +
+    code(items + "print(items[1])\nprint(items[0])") +
+    "第一行输出 **梨**，第二行输出 **苹果**。列表的索引从 `0` 开始，因而 `items[1]` 取出第二个元素。\n\n试着把下标换成 `0`，看看它对应清单里的哪个位置。",
+  "给清单加一个桃，苹果和梨的位置会变吗？" +
+    code(items + 'items.append("桃")\nprint(items)') +
+    "输出为 `['苹果', '梨', '桃']`。**append** 把桃放在末尾。要插到第二个位置，可以用 `items.insert(1, \"桃\")`。",
+  "把学号和姓名配成一对，就能按学号查找同学。" +
+    code('students = {"001": "小林", "002": "小雨"}\nprint(students["002"])') +
+    "输出 **小雨**。字符串键保留了学号开头的零。",
+  "用新学号增加一条记录。" +
+    code(
+      'students = {"001": "小林"}\nstudents["003"] = "小安"\nprint(len(students))',
+    ) +
+    "现在有两条记录。给已有的键赋值会更新姓名。",
+  "按位置用列表，按学号用字典。两者也可以组合。" +
+    code(
+      'order = ["002", "001"]\nstudents = {"001": "小林", "002": "小雨"}\nprint(students[order[0]])',
+    ) +
+    "先取第一位的学号，再查姓名，结果是 **小雨**。",
+];
+const bank = [
+  [
+    "kp1",
+    "清单中 items[1] 的值是什么？",
+    ["苹果", "梨", "桃", "发生错误"],
+    "B",
+    "列表从 0 开始编号，下标 1 取第二个元素梨。",
+  ],
+  [
+    "kp2",
+    "append 会把新元素添加到列表末尾。",
+    ["正确", "错误"],
+    "T",
+    "append 在末尾追加元素，已有元素的位置保持不变。",
+  ],
+  [
+    "kp2",
+    "在苹果、梨之后追加桃，最后一个元素是什么？",
+    ["苹果", "梨", "桃", "空列表"],
+    "C",
+    "追加后桃在最后一个位置。",
+  ],
+  [
+    "kp1",
+    "列表的第一个下标是 1。",
+    ["正确", "错误"],
+    "F",
+    "列表从 0 开始编号。",
+  ],
+  [
+    "kp1",
+    "哪个下标能取到第一个元素？",
+    ["2", "1", "0", "3"],
+    "C",
+    "第一个元素的下标为 0。",
+  ],
+] as const;
+function paper(count: number, short: boolean): Question[] {
+  return (short ? [0] : count === 1 ? [0, 3, 4] : [0, 1, 2]).map((i, index) => {
+    const [kp_id, stem, choices] = bank[i];
+    return {
+      id: "q" + i,
+      seq: index + 1,
+      type: choices.length === 2 ? "true_false" : "single_choice",
+      kp_id,
+      stem,
+      options: choices.map((text, n) => ({
+        text,
+        id: (choices.length === 2 ? "TF" : "ABCD")[n],
+      })),
+    };
+  });
+}
+const wait = (ms = 240) => new Promise((resolve) => setTimeout(resolve, ms));
+const uid = () => crypto.randomUUID();
+const listeners = new Map<string, Set<(e: StreamEvent) => void>>();
+function emit(id: string, e: StreamEvent) {
+  listeners.get(id)?.forEach((fn) => fn(e));
+}
+const key = () => "askwise-demo3:" + sessionStorage.getItem("demoUser");
+const current = (): Room | null =>
+  JSON.parse(localStorage.getItem(key()) || "null");
+function read(id: string) {
+  const r = current();
+  if (!r || r.session.id !== id || !sessionStorage.demoUser)
+    throw Error("无权访问该课堂");
+  return r;
+}
+function persist(r: Room) {
+  r.session.updated_at = new Date().toISOString();
+  localStorage.setItem(key(), JSON.stringify(r));
+}
+let next = "";
+function fault(kind: string) {
+  if (next !== kind) return false;
+  next = "";
+  return true;
+}
+const running = new Set<string>();
+export const mock = {
+  scenario(value: string) {
+    next = value;
+  },
+  async me() {
+    return sessionStorage.getItem("demoUser");
+  },
+  async login(username: string, password: string) {
+    await wait();
+    if (!["lin", "yu"].includes(username) || password !== "demo")
+      throw Error("账号或密码错误，请重新输入");
+    sessionStorage.demoUser = username;
+  },
+  async logout() {
+    next = "";
+    sessionStorage.removeItem("demoUser");
+  },
+  async current() {
+    const r = current();
+    return r?.session.status === "active" ? r : null;
+  },
+  async create() {
+    const prev = current();
+    if (prev?.session.status === "active") return prev.session.id;
+    const id = uid();
+    persist({
+      session: {
+        id,
+        course_title: course,
+        version_id: "v1",
+        display_stage: "待开讲",
+        status: "active",
+        updated_at: "",
+      },
+      operation: null,
+      messages: [],
+      progress: { next_segment: 1, total_segments: 5, taught_kps: [] },
+      quiz: null,
+      submission: null,
+      draft_answers: {},
+    });
+    return id;
+  },
+  async detail(id: string) {
+    return read(id);
+  },
+  subscribe(id: string, fn: (e: StreamEvent) => void) {
+    const set = listeners.get(id) ?? new Set();
+    listeners.set(id, set);
+    set.add(fn);
+    return () => {
+      set.delete(fn);
+      if (!set.size) listeners.delete(id);
+    };
+  },
+  async chunk(id: string, kp: string) {
+    await wait();
+    if (fault("chunk")) throw Error("原文加载失败");
+    if (!read(id).progress.taught_kps.includes(kp)) throw Error("该讲尚未开放");
+    return {
+      heading_path: heading(kp),
+      content: sections[Number(kp.slice(2)) - 1].trim(),
+    };
+  },
+  async draft(id: string, answers: Answers) {
+    await wait();
+    if (fault("draft")) throw Error("草稿保存失败");
+    const r = read(id);
+    if (!r.quiz || r.submission) throw Error("当前无法保存");
+    r.draft_answers = answers;
+    persist(r);
+  },
+  async action(id: string, action: Action, text = "") {
+    const r = read(id);
+    if (running.has(id) || r.session.status === "ended")
+      throw Error("当前不能操作");
+    running.add(id);
+    try {
+      const send = (e: StreamEvent) => emit(id, e);
+      send({ event: "op_started", data: { id: uid(), action } });
+      await wait();
+      if (fault("action")) throw Error("操作失败，请重试");
+      const taught = r.progress.taught_kps;
+      const n = taught.length;
+      const message = async (role: Role, content: string, kp_id: string) => {
+        const mid = uid();
+        const citations = ["lecturer", "assistant"].includes(role)
+          ? [
+              {
+                number: Number(kp_id.slice(2)),
+                chunk_id: kp_id,
+                heading_path: heading(kp_id),
+              },
+            ]
+          : [];
+        const msg: Message = {
+          id: mid,
+          content,
+          kp_id,
+          citations,
+          role,
+          seq: r.messages.length + 1,
+          origin: "mock",
+        };
+        r.messages.push(msg);
+        send({ event: "msg_start", data: { message_id: mid, role } });
+        for (let i = 0; i < content.length; i += 12) {
+          send({
+            event: "msg_delta",
+            data: { message_id: mid, text: content.slice(i, i + 12) },
+          });
+          await wait(45);
+        }
+        send({
+          event: "msg_end",
+          data: { message_id: mid, role, citations, kp_id },
+        });
+      };
+      if (action === "start" || action === "continue") {
+        if (n >= 5 || r.quiz || (action === "start" && n))
+          throw Error("不能继续讲解");
+        const kp = "kp" + (n + 1);
+        await message("lecturer", lessons[n], kp);
+        taught.push(kp);
+        r.progress.next_segment = n + 2;
+        r.session.display_stage = "等待学生动作";
+      } else if (
+        action === "ask" &&
+        !r.quiz &&
+        text.trim() &&
+        text.length <= 200
+      ) {
+        await message("student", text, taught[n - 1]);
+        const kp = /索引|下标|items\[1\]|第二个/.test(text)
+          ? "kp1"
+          : taught[n - 1];
+        await message(
+          "assistant",
+          kp === "kp1"
+            ? "把位置从 0 数起，苹果对应 `items[0]`，梨对应 `items[1]`。取出梨以后，苹果仍在原位。"
+            : lessons[n - 1],
+          kp,
+        );
+      } else if (action === "quiz" && !r.quiz && n) {
+        const short = fault("short");
+        r.quiz = {
+          id: uid(),
+          origin: short ? "preset" : "mock",
+          questions: paper(n, short),
+        };
+        await message(
+          "examiner",
+          "测验已准备好，共 " +
+            r.quiz.questions.length +
+            " 题。请在练习区作答。",
+          taught[n - 1],
+        );
+        send({ event: "quiz_ready", data: r.quiz });
+        r.session.display_stage = "答题中";
+      } else if (action === "submit" && r.quiz && !r.submission) {
+        let score = 0;
+        for (const q of r.quiz.questions) {
+          const item = bank[Number(q.id.slice(1))];
+          q.answer = item[3];
+          q.explanation = item[4];
+          if (q.answer === r.draft_answers[q.id]) score++;
+        }
+        r.submission = { score, total: r.quiz.questions.length };
+        r.session.display_stage = "回顾中";
+      } else if (action === "end" && r.submission) {
+        r.session.status = "ended";
+        r.session.display_stage = "已结束";
+      } else throw Error("当前阶段不能执行此操作");
+      read(id);
+      persist(r);
+      send({
+        event: "stage",
+        data: { stage: r.session.display_stage, status: "completed" },
+      });
+    } finally {
+      running.delete(id);
+    }
+  },
+};

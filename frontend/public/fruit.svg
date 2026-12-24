@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 316" fill="none">
+<defs><pattern id="dot" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r="1" fill="#224c39" opacity=".4"/></pattern>
+<path id="apple" d="M161 107C113 75 79 119 90 168Q110 238 159 217Q210 237 230 164C240 104 205 81 161 107Z"/>
+<path id="pear" d="M361 72C330 71 335 107 313 132C260 192 316 229 365 223C424 225 459 183 417 133C395 107 400 71 361 72Z"/>
+</defs>
+<ellipse cx="264" cy="219" rx="197" ry="14" fill="#99c9af" opacity=".55"/>
+<g stroke="#16463b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M59 71H39V223H59M463 71H483V223H463" stroke-width="8"/>
+<path d="M261 201Q266 218 253 229" stroke-width="10"/>
+<use href="#apple" fill="#fc7255"/><path d="M98 164Q138 228 200 179Q223 157 224 122Q238 146 221 182Q206 229 159 215Q113 235 98 164" fill="#e14e36" stroke="none"/>
+<use href="#apple" fill="url(#dot)" opacity=".38"/>
+<path d="M161 110Q164 83 151 68M348 85Q361 90 372 83M360 85Q353 60 373 36" stroke-width="6"/>
+<path d="M156 87Q117 94 110 55Q148 52 156 87" fill="#339762"/>
+<path d="M359 68Q385 24 423 49Q407 83 359 68" fill="#429f61"/>
+<use href="#pear" fill="#e6cf49"/><path d="M306 192Q371 222 403 120Q468 208 376 219Q325 226 306 192" fill="#b6b744" stroke="none"/><use href="#pear" fill="url(#dot)" opacity=".57"/>
+<path d="M359 83Q357 71 360 62M362 66L398 54M154 86L133 71"/>
+<path d="M115 146Q114 124 137 122M324 161Q330 149 342 137" stroke="#fff6cf" stroke-width="9"/>
+<path d="M159 235v21M363 235v21" stroke-dasharray="2 7" stroke-width="3"/>
+<path d="M223 33v26M210 46h26M453 101v18M444 110h18" stroke="#29856b"/>
+</g>
+<g font-family="Consolas,monospace" font-size="30" font-weight="bold" text-anchor="middle" fill="#16463b"><text x="159" y="293">[0]</text><text x="363" y="293">[1]</text></g></svg>

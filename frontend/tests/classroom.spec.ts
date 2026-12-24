@@ -1,0 +1,171 @@
+import { test, expect, type Page } from "@playwright/test";
+const button = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+async function fits(p: Page) {
+  expect(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+}
+async function snap(p: Page, name: string) {
+  await fits(p);
+  if (process.env.CAPTURE)
+    await p.screenshot({ path: "test-results/" + name + ".png" });
+}
+async function enter(p: Page) {
+  await p.goto("/login");
+  await button(p, "登录").click();
+  await button(p, "开始新课堂").click();
+  await expect(button(p, "继续讲解")).toBeEnabled();
+}
+test("九步课堂与失败恢复", async ({ page: p }) => {
+  const select = p.getByLabel("演示选项");
+  await p.goto("/");
+  await expect(button(p, "登录")).toBeVisible();
+  await snap(p, "login");
+  await p.locator("#pwd").fill("wrong");
+  await button(p, "登录").click();
+  await expect(p.getByRole("alert")).toContainText("账号或密码错误");
+  await p.locator("#pwd").fill("demo");
+  await button(p, "登录").click();
+  await expect(button(p, "开始新课堂")).toBeEnabled();
+  await snap(p, "home");
+  await button(p, "开始新课堂").click();
+  await expect(p.locator(".stage")).toHaveText("讲解中");
+  await expect(button(p, "发送")).toHaveCount(0);
+  await expect(button(p, "继续讲解")).toBeEnabled();
+  await snap(p, "room");
+  await expect(p.locator("pre")).toContainText("print(items[1])");
+  await expect(p.locator("nav")).toContainText("1/5");
+  await expect(p.locator("nav button").nth(1)).toBeDisabled();
+  await select.selectOption("chunk");
+  await p.locator(".feed .cite").first().click();
+  await button(p, "重试").click();
+  await expect(p.locator(".source")).toContainText("列表索引从 0 开始");
+  await button(p, "返回课堂").click();
+  await p
+    .getByLabel("向助教提问")
+    .fill("刚才那个例子里，为什么 items[1] 取到的是第二个元素，而不是第一个？");
+  await button(p, "发送").click();
+  await expect(p.locator(".assistant")).toBeVisible();
+  await expect(button(p, "继续讲解")).toBeEnabled();
+  await select.selectOption("action");
+  await button(p, "继续讲解").click();
+  await button(p, "重试").click();
+  await expect(p.locator("nav")).toContainText("2/5");
+  await button(p, "开始测验").evaluate((el) => {
+    el.click();
+    el.click();
+  });
+  await expect(p.locator(".question")).toHaveCount(3);
+  await expect(p.locator(".examiner")).toHaveCount(1);
+  expect(
+    await p.evaluate(() =>
+      /"(answer|explanation)":/.test(localStorage["askwise-demo3:lin"]),
+    ),
+  ).toBeFalsy();
+  await select.selectOption("draft");
+  await p.locator("input[value=B]").first().check();
+  await expect(button(p, "交卷")).toBeDisabled();
+  await button(p, "重试保存").click();
+  await expect(p.locator(".saving")).toContainText("已保存");
+  for (const value of ["F", "C"]) {
+    await p
+      .locator("input[value=" + value + "]")
+      .last()
+      .check();
+    await expect(p.locator(".saving")).toContainText("已保存");
+  }
+  await p.locator(".panel").evaluate((el) => (el.scrollTop = 140));
+  const offset = () => p.locator(".panel").evaluate((el) => el.scrollTop);
+  const pos = await offset();
+  expect(pos).toBeGreaterThan(0);
+  await p.locator(".feed .cite").last().click();
+  await expect(p.locator(".source")).toContainText(
+    "append 把新元素放在列表末尾",
+  );
+  await button(p, "返回课堂").click();
+  expect(await offset()).toBe(pos);
+  await snap(p, "quiz");
+  await p.reload();
+  await expect(p.locator("input:checked")).toHaveCount(3);
+  await button(p, "退出登录").click();
+  await button(p, "登录").click();
+  await button(p, "继续课堂").click();
+  await expect(p.locator("input:checked")).toHaveCount(3);
+  await button(p, "交卷").evaluate((el) => {
+    el.click();
+    el.click();
+  });
+  await expect(p.locator(".result")).toContainText("2/3");
+  await expect(p.locator(".bad")).toContainText("正确答案 T");
+  await p.locator(".question").nth(1).getByText("回看对应讲段").click();
+  await expect(p.locator("#lecture-kp2 pre")).toBeInViewport();
+  await snap(p, "review");
+  await button(p, "结束课堂").click();
+  await p.getByText("返回课程入口").click();
+  await expect(button(p, "开始新课堂")).toBeVisible();
+});
+test("窄屏、五讲、长代码、短卷和漏答确认", async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await enter(p);
+  await snap(p, "mobile");
+  expect(
+    await p
+      .locator("nav>div")
+      .evaluate(
+        (el) =>
+          el.scrollWidth > el.clientWidth &&
+          Array.from(el.children).every(
+            (b) => b.scrollWidth <= b.clientWidth + 1,
+          ),
+      ),
+  ).toBeTruthy();
+  await p.locator("pre").evaluate((el) => (el.textContent = "a".repeat(400)));
+  await fits(p);
+  for (let n = 2; n <= 5; n++) {
+    await button(p, "继续讲解").click();
+    await expect(p.locator("nav h3")).toContainText(n + "/5");
+  }
+  await expect(button(p, "继续讲解")).toBeDisabled();
+  await expect(p.locator("nav button").last()).toBeInViewport();
+  await p.getByLabel("演示选项").selectOption("short");
+  await button(p, "开始测验").click();
+  await expect(p.locator(".question")).toHaveCount(1);
+  p.once("dialog", (d) => d.dismiss());
+  await button(p, "交卷").click();
+  await expect(button(p, "交卷")).toBeEnabled();
+  p.once("dialog", (d) => d.accept());
+  await button(p, "交卷").click();
+  await expect(p.locator(".result")).toContainText("0/1");
+  await fits(p);
+});
+test("第一讲独立出题，事件无答案且可取消订阅", async ({ page: p }) => {
+  await enter(p);
+  const result = await p.evaluate(async () => {
+    const path = "/src/mock.ts";
+    const { mock } = await import(path);
+    const id = location.pathname.split("/").pop();
+    const events: object[] = [];
+    const stop = mock.subscribe(id, (e: object) =>
+      events.push(structuredClone(e)),
+    );
+    await mock.action(id, "quiz");
+    const before = events.length;
+    stop();
+    const room = await mock.detail(id);
+    const payload = JSON.stringify([room, events]);
+    await mock.action(id, "submit");
+    return {
+      hidden: !/"(answer|explanation)":/.test(payload),
+      count: room.quiz.questions.length,
+      kps: room.quiz.questions.map((q: { kp_id: string }) => q.kp_id),
+      stopped: before > 0 && before === events.length,
+    };
+  });
+  expect(result).toEqual({
+    hidden: true,
+    count: 3,
+    kps: ["kp1", "kp1", "kp1"],
+    stopped: true,
+  });
+});
