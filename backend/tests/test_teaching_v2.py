@@ -1,0 +1,26 @@
+from pathlib import Path
+from uuid import uuid5
+import json
+from app.rag.ingest import load_course
+
+ROOT = Path(__file__).resolve().parents[2] / "courses"
+V2 = ROOT / "python-list-dict-v2"
+
+
+def test_versioned_lessons():
+    old = load_course(ROOT / "python-list-dict")
+    new = load_course(V2)
+    assert old.course_id == new.course_id and old.version_id != new.version_id
+    assert old.course.knowledge_points == new.course.knowledge_points
+    ids = lambda d: {uuid5(d.version_id, str(c.seq)) for c in d.chunks}
+    assert ids(old).isdisjoint(ids(new))
+    suggestions = json.loads((V2 / "suggestions.json").read_text(encoding="utf8"))
+    for p, n in zip(new.course.knowledge_points, new.presets.lectures, strict=True):
+        assert 2 <= len(suggestions[p.id]) <= 3
+        first = next(c for c in new.chunks if c.heading == p.name)
+        assert "```python" in first.content and n.text in first.content
+        if p.id == "kp3":
+            assert all(
+                x in first.content
+                for x in ("students", "classmates", "变量名", "002", "小雨")
+            )

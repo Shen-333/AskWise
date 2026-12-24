@@ -1,0 +1,100 @@
+lectures:
+- kp_id: kp1
+  text: items 是我们给列表取的变量名。等号把右侧的列表赋给它。方括号配合逗号创建列表，读取时方括号里的数字表示位置。下标从 0 开始，items[1] 取梨，items[0] 取苹果。
+  sources: &id001
+  - title: 列表的创建与索引
+    quote: 列表索引从 0 开始，所以 items[1] 取出第二个元素梨。
+- kp_id: kp2
+  text: items.append("桃") 中的点表示调用这份列表的方法，括号里是要追加的水果。append 在末尾追加，苹果和梨的位置不变。要把桃放到第二位，可以用 insert(1, "桃")。
+  sources: &id002
+  - title: 列表的修改
+    quote: 要把桃插到第二个位置，用 items.insert(1, "桃")，原来的梨会向后移动一位。
+- kp_id: kp3
+  text: students 是我们为字典取的变量名，可以改成 classmates，赋值和读取时要一起改。等号把右侧字典赋给这个名字。花括号 {}创建字典，冒号 :连接键和值。students["002"] 先找到这份字典，再用方括号按字符串键查到小雨，print
+    输出姓名。整数 2 与 "002" 是不同的键。
+  sources: &id003
+  - title: 字典的创建与取值
+    quote: 在学生字典中，键 "002" 对应的值是「小雨」。
+- kp_id: kp4
+  text: 给新键 "003" 赋值会增加记录，len 统计键的个数。再给已有键 "002" 赋值只会更新姓名。del 删除键及对应姓名。记录数依次是 3、3、2。
+  sources: &id004
+  - title: 字典的修改
+    quote: 给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。
+- kp_id: kp5
+  text: queue 是按到场顺序保存学号的列表，students 是按学号查姓名的字典。读 students[queue[1]] 时，先取第二个到场者的学号 "001"，再查出姓名小林。已知学号时可以直接查字典。
+  sources: &id005
+  - title: 列表与字典的选择
+    quote: 按排队位置取人适合用列表，按学号查姓名适合用字典。
+questions:
+- kp_id: kp1
+  type: single_choice
+  stem: 执行 items = ["苹果", "梨"] 后，items[1] 的值是什么？
+  options:
+  - id: A
+    text: 苹果
+  - id: B
+    text: 梨
+  - id: C
+    text: '1'
+  - id: D
+    text: 引发 IndexError
+  answer: B
+  explanation: 下标 1 对应第二个位置，这里放的是梨。
+  source_ref: 1
+  sources: *id001
+- kp_id: kp2
+  type: single_choice
+  stem: 已知 items = ["苹果", "梨"]，怎样得到 ["苹果", "桃", "梨"]？
+  options:
+  - id: A
+    text: items.append("桃")
+  - id: B
+    text: items[1] = "桃"
+  - id: C
+    text: items.insert(1, "桃")
+  - id: D
+    text: items.insert(0, "桃")
+  answer: C
+  explanation: 第二个位置的下标是 1。插入会保留梨并将它后移，直接赋值则会替换梨。
+  source_ref: 1
+  sources: *id002
+- kp_id: kp3
+  type: single_choice
+  stem: '已知 students = {"001": "小林", "002": "小雨"}，哪个表达式能取到小雨的姓名？'
+  options:
+  - id: A
+    text: students["002"]
+  - id: B
+    text: students[2]
+  - id: C
+    text: students["001"]
+  - id: D
+    text: students["小雨"]
+  answer: A
+  explanation: 字典使用字符串学号作键，"002" 对应小雨，整数 2 在这份字典中不存在。
+  source_ref: 1
+  sources: *id003
+- kp_id: kp4
+  type: true_false
+  stem: 字典中已登记学号 "002"，再次执行 students["002"] = "小宇" 会使记录数增加一条。
+  options:
+  - id: T
+    text: 正确
+  - id: F
+    text: 错误
+  answer: F
+  explanation: 学号 "002" 已存在，赋值只更新姓名，记录数不变。
+  source_ref: 1
+  sources: *id004
+- kp_id: kp5
+  type: true_false
+  stem: 队伍顺序经常变化。若要根据学号直接查询姓名，适合用学号作键、姓名作值的字典。
+  options:
+  - id: T
+    text: 正确
+  - id: F
+    text: 错误
+  answer: T
+  explanation: 学号和姓名的对应关系不随队伍顺序变化，可以直接按学号查字典。
+  source_ref: 1
+  sources: *id005
