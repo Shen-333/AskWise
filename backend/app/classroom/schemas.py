@@ -24,7 +24,7 @@ from pydantic import (
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 # 出题官可用的题型
-QuestionType = Literal["single_choice", "true_false"]
+QuestionType = Literal["single_choice", "true_false", "fill_blank"]
 
 # 判断题固定的两个选项文本
 TRUE_FALSE_TEXTS = {"正确", "错误"}
@@ -95,6 +95,16 @@ class QuizQuestion(BaseModel):
     @model_validator(mode="after")
     def _check_options(self) -> "QuizQuestion":
         """校验选项与答案之间的关系，按题型检查选项数量。"""
+        if self.type == "fill_blank":
+            if (
+                self.options
+                or self.stem.count("___") != 1
+                or "____" in self.stem
+                or len(self.answer) > 64
+                or len(self.answer.splitlines()) != 1
+            ):
+                raise ValueError("填空题需要一个空、无选项和单行标准答案")
+            return self
         ids = [option.id for option in self.options]
         if len(set(ids)) != len(ids):
             raise ValueError("同一题内的选项 ID 不能重复")

@@ -222,16 +222,22 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
       nav.scrollLeft =
         current.offsetLeft - nav.clientWidth / 2 + current.clientWidth / 2;
   }, [active]);
-  async function draft(next: Answers) {
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const revision = useRef(0);
+  function draft(next: Answers) {
     choose(next);
     save("保存中…");
-    try {
-      await api.draft(id, next);
-      save("已保存");
-    } catch {
-      save("保存失败");
-    }
-    configure("");
+    const version = ++revision.current;
+    queue.current = queue.current.then(async () => {
+      if (version !== revision.current) return;
+      try {
+        await api.draft(id, next);
+        if (version === revision.current) save("已保存");
+      } catch {
+        if (version === revision.current) save("保存失败");
+      }
+      configure("");
+    });
   }
   if (!room)
     return (
@@ -249,8 +255,10 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   const n = progress.taught_kps.length;
   const ended = session.status === "ended";
   const locked = !!busy || saving === "保存中…" || saving === "保存失败";
-  const missed = quiz?.questions.filter((q) => !answers[q.id]).length ?? 0;
-  const wrong = quiz?.questions.filter((q) => answers[q.id] !== q.answer) ?? [];
+  const missed =
+    quiz?.questions.filter((q) => !answers[q.id]?.trim()).length ?? 0;
+  const wrong =
+    quiz?.questions.filter((q) => answers[q.id]?.trim() !== q.answer) ?? [];
   return (
     <div className="classroom">
       <Header name={name} locked={locked}>
@@ -455,27 +463,55 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                 {quiz.questions.map((q) => (
                   <section className="question" key={q.id}>
                     <small>
-                      第 {q.seq} 题　{heading(q.kp_id)}
+                      第 {q.seq} 题 ·{" "}
+                      {q.type === "fill_blank"
+                        ? "代码填空"
+                        : q.type === "true_false"
+                          ? "判断题"
+                          : "单选题"}
+                      　{heading(q.kp_id)}
                     </small>
                     <h4>{q.stem}</h4>
                     {!submission ? (
-                      q.options.map((o) => (
-                        <label key={o.id}>
-                          <input
-                            type="radio"
-                            name={q.id}
-                            value={o.id}
-                            checked={answers[q.id] === o.id}
-                            disabled={!!busy || saving === "保存中…"}
-                            onChange={() => draft({ ...answers, [q.id]: o.id })}
-                          />
-                          {o.id}　{o.text}
-                        </label>
-                      ))
+                      q.type === "fill_blank" ? (
+                        <input
+                          className="blank"
+                          type="text"
+                          maxLength={64}
+                          value={answers[q.id] ?? ""}
+                          disabled={!!busy}
+                          placeholder="只填写空缺部分"
+                          aria-label={"第" + q.seq + "题填空"}
+                          onChange={(e) =>
+                            draft({ ...answers, [q.id]: e.target.value })
+                          }
+                        />
+                      ) : (
+                        q.options.map((o) => (
+                          <label key={o.id}>
+                            <input
+                              type="radio"
+                              name={q.id}
+                              value={o.id}
+                              checked={answers[q.id] === o.id}
+                              disabled={!!busy || saving === "保存中…"}
+                              onChange={() =>
+                                draft({ ...answers, [q.id]: o.id })
+                              }
+                            />
+                            {q.type === "true_false" ? "" : o.id + "　"}
+                            {o.text}
+                          </label>
+                        ))
+                      )
                     ) : (
                       <>
-                        <b className={q.answer === answers[q.id] ? "" : "bad"}>
-                          你的答案 {answers[q.id] || "未答"}　正确答案{" "}
+                        <b
+                          className={
+                            q.answer === answers[q.id]?.trim() ? "" : "bad"
+                          }
+                        >
+                          你的答案 {answers[q.id]?.trim() || "未答"}　正确答案{" "}
                           {q.answer}
                         </b>
                         <p>{q.explanation}</p>

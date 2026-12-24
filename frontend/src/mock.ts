@@ -70,14 +70,68 @@ const bank = [
     "C",
     "第一个元素的下标为 0。",
   ],
+  [
+    "kp1",
+    "清单为苹果、梨。要取梨，items[___] 的空里应填哪个下标？只填一位数字。",
+    [],
+    "1",
+    "从 0 开始，第二个位置的下标为 1。",
+  ],
+  [
+    "kp3",
+    '字典中 "002" 对应小雨。哪个表达式可以取到她的姓名？',
+    ["students[2]", 'students["小雨"]', 'students["002"]', "students[0]"],
+    "C",
+    "按字符串学号查姓名。",
+  ],
+  [
+    "kp3",
+    "students 是字典必须使用的名字。",
+    ["正确", "错误"],
+    "F",
+    "这是变量名，改名时要同时修改定义和读取。",
+  ],
+  [
+    "kp3",
+    '小林的学号是 001，小雨的学号是 002。用 students["___"] 查询小雨，只填三位学号。',
+    [],
+    "002",
+    "字符串键保留前导零。",
+  ],
+  [
+    "kp4",
+    "把已有学号对应的姓名改为小宇，记录总数会增加。",
+    ["正确", "错误"],
+    "F",
+    "已有键赋值只更新原值。",
+  ],
+  [
+    "kp5",
+    "按到场顺序保存学号，应该选哪一种结构？",
+    ["列表", "整数", "浮点数", "布尔值"],
+    "A",
+    "列表能按位置保存和读取学号。",
+  ],
 ] as const;
 function paper(count: number, short: boolean): Question[] {
-  return (short ? [0] : count === 1 ? [0, 3, 4] : [0, 1, 2]).map((i, index) => {
+  const plans = [
+    [0, 3, 5],
+    [0, 1, 2, 5],
+    [0, 1, 6, 7, 8],
+    [0, 1, 6, 9, 8],
+    [0, 1, 10, 9, 8],
+  ];
+  return (short ? [0] : plans[count - 1]).map((i, index) => {
     const [kp_id, stem, choices] = bank[i];
     return {
       id: "q" + i,
       seq: index + 1,
-      type: choices.length === 2 ? "true_false" : "single_choice",
+      type:
+        choices.length === 0
+          ? "fill_blank"
+          : choices.length === 2
+            ? "true_false"
+            : "single_choice",
       kp_id,
       stem,
       options: choices.map((text, n) => ({
@@ -182,6 +236,16 @@ export const mock = {
     if (fault("draft")) throw Error("草稿保存失败");
     const r = read(id);
     if (!r.quiz || r.submission) throw Error("当前无法保存");
+    for (const [qid, value] of Object.entries(answers)) {
+      const q = r.quiz.questions.find((item) => item.id === qid);
+      if (
+        !q ||
+        (q.type === "fill_blank"
+          ? value.length > 64 || /[\r\n]/.test(value)
+          : !q.options.some((o) => o.id === value))
+      )
+        throw Error("作答格式无效");
+    }
     r.draft_answers = answers;
     persist(r);
   },
@@ -278,7 +342,7 @@ export const mock = {
           const item = bank[Number(q.id.slice(1))];
           q.answer = item[3];
           q.explanation = item[4];
-          if (q.answer === r.draft_answers[q.id]) score++;
+          if (q.answer === r.draft_answers[q.id]?.trim()) score++;
         }
         r.submission = { score, total: r.quiz.questions.length };
         r.session.display_stage = "回顾中";

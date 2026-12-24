@@ -56,7 +56,7 @@ test("九步课堂与失败恢复", async ({ page: p }) => {
     el.click();
     el.click();
   });
-  await expect(p.locator(".question")).toHaveCount(3);
+  await expect(p.locator(".question")).toHaveCount(4);
   await expect(p.locator(".examiner")).toHaveCount(1);
   expect(
     await p.evaluate(() =>
@@ -75,6 +75,8 @@ test("九步课堂与失败恢复", async ({ page: p }) => {
       .check();
     await expect(p.locator(".saving")).toContainText("已保存");
   }
+  await p.getByLabel("第4题填空").fill("1");
+  await expect(p.locator(".saving")).toContainText("已保存");
   await p.locator(".panel").evaluate((el) => (el.scrollTop = 140));
   const offset = () => p.locator(".panel").evaluate((el) => el.scrollTop);
   const pos = await offset();
@@ -88,6 +90,7 @@ test("九步课堂与失败恢复", async ({ page: p }) => {
   await snap(p, "quiz");
   await p.reload();
   await expect(p.locator("input:checked")).toHaveCount(3);
+  await expect(p.getByLabel("第4题填空")).toHaveValue("1");
   await button(p, "退出登录").click();
   await button(p, "登录").click();
   await button(p, "继续课堂").click();
@@ -96,7 +99,7 @@ test("九步课堂与失败恢复", async ({ page: p }) => {
     el.click();
     el.click();
   });
-  await expect(p.locator(".result")).toContainText("2/3");
+  await expect(p.locator(".result")).toContainText("3/4");
   await expect(p.locator(".bad")).toContainText("正确答案 T");
   await p.locator(".question").nth(1).getByText("回看对应讲段").click();
   await expect(p.locator("#lecture-kp2 pre")).toBeInViewport();
@@ -168,4 +171,18 @@ test("第一讲独立出题，事件无答案且可取消订阅", async ({ page:
     kps: ["kp1", "kp1", "kp1"],
     stopped: true,
   });
+});
+
+test("第三讲填空保留前导零", async ({ page: p }) => {
+  await enter(p);
+  for (let i = 0; i < 2; i++) await button(p, "继续讲解").click();
+  await button(p, "开始测验").click();
+  const blank = p.getByLabel("第5题填空");
+  await blank.fill(" 002 ");
+  await expect(p.locator(".saving")).toContainText("已保存");
+  await p.reload();
+  await expect(blank).toHaveValue(" 002 ");
+  p.once("dialog", (d) => d.accept());
+  await button(p, "交卷").click();
+  await expect(p.locator(".result")).toContainText("1/5");
 });

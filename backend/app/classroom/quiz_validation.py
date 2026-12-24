@@ -59,12 +59,16 @@ def resolve_hits(
     return sources
 
 
-def paper_types(count: int) -> list[str]:
+def paper_types(count: int, *, blank: bool = True) -> list[str]:
     if count < 1:
         raise ScopeError("未完成第一讲")
-    return ["single_choice"] * (2 if count == 1 else 3) + ["true_false"] * (
+    types = ["single_choice"] * (2 if count == 1 else 3) + ["true_false"] * (
         1 if count < 3 else 2
     )
+
+    if blank:
+        types[0] = "fill_blank"
+    return types
 
 
 def check_code(stem: str):
@@ -144,7 +148,9 @@ def validate_quiz(
         if len({re.sub(r"\s+", "", q.stem) for q in quiz.root}) != len(draft):
             raise OutputError("重复题干")
         for q in quiz.root:
-            check_code(q.stem)
+            check_code(
+                q.stem.replace("___", q.answer) if q.type == "fill_blank" else q.stem
+            )
     return draft
 
 

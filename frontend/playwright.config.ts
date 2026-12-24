@@ -8,8 +8,8 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
   },
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 5193 --strictPort",
+    command: "npm run dev -- --host 127.0.0.1 --port 5193 --strictPort --bypass-lock",
     url: "http://127.0.0.1:5193",
-    env: { VITE_MODE: "mock" },
+    env: { VITE_MODE: "mock", ASKWISE_E2E:"1" },
   },
 });

@@ -263,3 +263,26 @@ async def test_examiner_sources_persisted(classroom, has_hits):
     assert [q["chunk_id"] for q in saved["quiz_draft"]] == [
         q["chunk_id"] for q in generated["quiz_draft"]
     ]
+
+
+def test_mixed_quiz_draft_and_grading(classroom):
+    from app.classroom.grading import grade_answers
+
+    repo, _, _, state = classroom
+    draft = [dict(q) for q in QUIZ_QUESTIONS]
+    draft[0].update(type="fill_blank", stem="填写 ___", answer="002", options=[])
+    state.update(
+        quiz_op_id=uuid4().hex,
+        quiz_origin="mock",
+        taught_kps=["kp1", "kp2"],
+        quiz_draft=draft,
+    )
+    state.update(repo.save_quiz(state))
+    state["stage"] = "QUIZZING"
+    qid = state["quiz_draft"][0]["id"]
+    repo.save_draft(state, {qid: " 002 "})
+    assert repo.load_draft(state) == {qid: " 002 "}
+    assert (
+        grade_answers(repo.grading_questions(state), repo.load_draft(state))["score"]
+        == 1
+    )

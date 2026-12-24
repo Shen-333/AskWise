@@ -275,15 +275,19 @@ class ClassroomRepository:
                 raise ValueError("测验不存在或不属于当前进行中的课堂")
             rows = db.execute(
                 select(
-                    Question.id, Question.options, Question.answer, KnowledgePoint.code
+                    Question.id,
+                    Question.options,
+                    Question.answer,
+                    KnowledgePoint.code,
+                    Question.type,
                 )
                 .join(KnowledgePoint)
                 .where(Question.quiz_id == quiz_id)
                 .order_by(Question.seq)
             )
             questions = [
-                dict(id=str(key), options=options, answer=answer, kp_id=code)
-                for key, options, answer, code in rows
+                dict(id=str(key), options=options, answer=answer, kp_id=code, type=kind)
+                for key, options, answer, code, kind in rows
             ]
             if not questions:
                 raise ValueError("测验没有题目")

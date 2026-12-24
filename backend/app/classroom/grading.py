@@ -6,12 +6,22 @@ from app.classroom.state import GradingResult
 def validate_answers(questions: list[dict], answers: dict[str, str]) -> None:
     if not questions:
         raise ValueError("测验没有题目")
+    blanks = {q["id"] for q in questions if q.get("type") == "fill_blank"}
     options = {q["id"]: {o["id"] for o in q["options"]} for q in questions}
     if len(options) != len(questions):
         raise ValueError("测验题目 ID 重复")
     for question_id, option_id in answers.items():
         if question_id not in options:
             raise ValueError(f"题目 {question_id} 不属于本次测验")
+        if question_id in blanks:
+            if (
+                not isinstance(option_id, str)
+                or len(option_id) > 64
+                or "\n" in option_id
+                or "\r" in option_id
+            ):
+                raise ValueError("填空只允许单行，最多 64 字符")
+            continue
         if option_id not in options[question_id]:
             raise ValueError(f"选项 {option_id} 不属于题目 {question_id}")
 
@@ -22,9 +32,12 @@ def grade_answers(questions: list[dict], answers: dict[str, str]) -> GradingResu
     wrong_ids = []
     wrong_kps = []
     for question in questions:
-        if question["answer"] not in {o["id"] for o in question["options"]}:
+        value = answers.get(question["id"], "")
+        if question.get("type") == "fill_blank":
+            value = value.strip()
+        elif question["answer"] not in {o["id"] for o in question["options"]}:
             raise ValueError("标准答案不属于本题选项")
-        if answers.get(question["id"]) != question["answer"]:
+        if value != question["answer"]:
             wrong_ids.append(question["id"])
             wrong_kps.append(question["kp_id"])
     return {

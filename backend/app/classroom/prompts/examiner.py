@@ -13,6 +13,11 @@ def examiner_prompt(points, confusion, sources, types=None):
             f"必须覆盖最新讲段 {list(points)[-1]}。"
             "每个有资料的已讲知识点尽量至少一题。示例须自包含且只用一个 python 围栏，先定义再使用，题干打印次数与代码一致。"
         )
+    if types and "fill_blank" in types:
+        rule += (
+            "fill_blank 只填一处，用三个下划线 ___ 标记，options 必须是空数组，answer 为唯一可确定的短字符串。"
+            "题干限定答案形式，字符串引号放在空外。例如仅填列表下标数字，不接受任意表达式。"
+        )
     context = {
         "已讲知识点": points,
         "困惑知识点": [code for code in confusion if code in points],
@@ -29,7 +34,7 @@ def examiner_prompt(points, confusion, sources, types=None):
                 "优先覆盖有资料的困惑知识点，尽量覆盖不同知识点。输出 JSON 对象中的 questions 数组。"
                 "每题含 type、stem、options、answer、explanation、kp_id、source_ref。"
                 "single_choice 提供 A、B、C、D 四个互异选项，true_false 只提供 T 正确和 F 错误。"
-                "options 是由 id、text 两个字符串字段组成的对象数组。answer 是唯一正确选项 ID 字符串。"
+                "options 是由 id、text 两个字符串字段组成的对象数组。有选项时 answer 是唯一正确选项 ID 字符串。"
                 "题干完整独立，解析简短，题干与选项中不得提示答案。"
                 "source_ref 是支持正确答案的资料编号整数，从 1 开始，kp_id 必须与该资料完全相同。"
             )
