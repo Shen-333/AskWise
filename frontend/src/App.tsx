@@ -8,8 +8,8 @@ import {
   LockKeyhole,
   UserRound,
 } from "lucide-react";
-import { api, demo } from "./api";
-import { course, titles, type Room } from "./types";
+import { api, demo, signIn } from "./api";
+import type { Course, Room } from "./types";
 import Classroom from "./Classroom";
 
 import { Brand, Header } from "./Header";
@@ -43,7 +43,11 @@ function Login() {
             fail("");
             try {
               await api.login(name.trim(), pwd);
-              location.replace("/");
+              const path = sessionStorage.getItem("returnPath") || "/";
+              sessionStorage.removeItem("returnPath");
+              location.replace(
+                /^\/sessions\/[a-zA-Z0-9-]+$/.test(path) ? path : "/",
+              );
             } catch (err) {
               fail((err as Error).message);
               lock(false);
@@ -97,13 +101,23 @@ function Login() {
   );
 }
 function Home({ name }: { name: string }) {
-  const [room, setRoom] = useState<Room | null>(null);
+  const [cards, setCards] = useState<{ course: Course; room: Room | null }[]>(
+    [],
+  );
   const [busy, lock] = useState(true);
   const [error, fail] = useState("");
   useEffect(() => {
     api
-      .current()
-      .then(setRoom)
+      .courses()
+      .then((list) =>
+        Promise.all(
+          list.map(async (course) => ({
+            course,
+            room: await api.current(course.id),
+          })),
+        ),
+      )
+      .then(setCards)
       .catch((e) => fail(e.message))
       .finally(() => lock(false));
   }, []);
@@ -116,56 +130,68 @@ function Home({ name }: { name: string }) {
           <p role="alert">
             {error} <button onClick={() => location.reload()}>重试</button>
           </p>
-        ) : (
-          <article>
-            <div className="poster">
-              <img src="/fruit.svg" alt="水果清单" />
-            </div>
-            <div className="intro">
-              <small>
-                <Layers />5 讲 <Clock3 />
-                15 分钟　 {room?.session.version_id ?? "v2"}
-              </small>
-              <h2>{course}</h2>
-              <p>从水果清单到班级签到簿，练习按位置和按键存取数据。</p>
-              {room && (
-                <div className="resume">
-                  {room.session.display_stage}　已讲{" "}
-                  {room.progress.taught_kps.length}/5{" "}
-                  <small>
-                    上次学习　
-                    {new Date(room.session.updated_at).toLocaleString()}
-                  </small>
+        ) : cards.length ? (
+          cards.map(({ course, room }) => (
+            <section key={course.id}>
+              <article>
+                <div className="poster">
+                  <img src="/fruit.svg" alt="水果清单" />
                 </div>
-              )}
-              <button
-                disabled={busy}
-                className="primary"
-                onClick={async () => {
-                  lock(true);
-                  try {
-                    location.assign(
-                      "/sessions/" + (room?.session.id ?? (await api.create())),
-                    );
-                  } catch (e) {
-                    fail((e as Error).message);
-                    lock(false);
-                  }
-                }}
-              >
-                {busy ? "正在加载…" : room ? "继续课堂" : "开始新课堂"}
-                <ArrowRight />
-              </button>
-            </div>
-          </article>
+                <div className="intro">
+                  <small>
+                    <Layers />
+                    {course.knowledge_points.length} 讲 <Clock3 />
+                    {course.estimated_minutes} 分钟　{" "}
+                    {room?.session.version_no ??
+                      room?.session.version_id ??
+                      course.version_no}
+                  </small>
+                  <h2>{course.title}</h2>
+                  <p>{course.description}</p>
+                  {room && (
+                    <div className="resume">
+                      {room.session.display_stage}　已讲{" "}
+                      {room.progress.taught_kps.length}/
+                      {course.knowledge_points.length}{" "}
+                      <small>
+                        上次学习　
+                        {new Date(room.session.updated_at).toLocaleString()}
+                      </small>
+                    </div>
+                  )}
+                  <button
+                    disabled={busy}
+                    className="primary"
+                    onClick={async () => {
+                      lock(true);
+                      try {
+                        location.assign(
+                          "/sessions/" +
+                            (room?.session.id ?? (await api.create(course.id))),
+                        );
+                      } catch (e) {
+                        fail((e as Error).message);
+                        lock(false);
+                      }
+                    }}
+                  >
+                    {busy ? "正在加载…" : room ? "继续课堂" : "开始新课堂"}
+                    <ArrowRight />
+                  </button>
+                </div>
+              </article>
+              <h3>课程目录</h3>
+              {course.knowledge_points.map(({ name: t, id }, i) => (
+                <div className="row" key={id}>
+                  <b>0{i + 1}</b>
+                  {t}
+                </div>
+              ))}
+            </section>
+          ))
+        ) : (
+          <p>{busy ? "正在加载课程…" : "暂无可用课程"}</p>
         )}
-        <h3>课程目录</h3>
-        {titles.map((t, i) => (
-          <div className="row" key={t}>
-            <b>0{i + 1}</b>
-            {t}
-          </div>
-        ))}
       </main>
     </>
   );
@@ -178,7 +204,7 @@ export default function App() {
     if (!login)
       api
         .me()
-        .then((u) => (u ? setUser(u) : location.replace("/login")))
+        .then((u) => (u ? setUser(u) : signIn()))
         .catch((e) => setErr(e.message));
   }, [login]);
   if (login) return <Login />;

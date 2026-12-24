@@ -8,7 +8,7 @@ import type {
   Room,
   StreamEvent,
 } from "./types";
-import { course, heading } from "./types";
+import { course, heading, titles } from "./types";
 import prompts from "../../courses/python-list-dict-v2/suggestions.json";
 import revised from "../../courses/python-list-dict-v2/materials.md?raw";
 import material from "../../courses/python-list-dict/materials.md?raw";
@@ -146,6 +146,23 @@ function fault(kind: string) {
 }
 const running = new Set<string>();
 export const mock = {
+  async courses() {
+    return [
+      {
+        id: "demo",
+        title: course,
+        description: "从水果清单到班级签到簿，练习按位置和按键存取数据。",
+        estimated_minutes: 15,
+        version_no: "v2",
+        knowledge_points: titles.map((name, i) => ({
+          name,
+          code: "kp" + (i + 1),
+          id: "kp" + (i + 1),
+          seq: i + 1,
+        })),
+      },
+    ];
+  },
   scenario(value: string) {
     next = value;
   },

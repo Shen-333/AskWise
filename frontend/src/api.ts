@@ -1,67 +1,115 @@
-import type { Room } from "./types";
-import type { mock } from "./mock";
+import type { Room, Course, Action, Answers, StreamEvent } from "./types";
 export const demo = import.meta.env.VITE_MODE !== "live";
+
+export class ApiError extends Error {
+  code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+export function signIn() {
+  if (location.pathname !== "/login") {
+    sessionStorage.setItem("returnPath", location.pathname);
+    location.replace("/login");
+  }
+}
 async function request<T>(
   path: string,
   method = "GET",
   body?: object,
 ): Promise<T> {
-  const res = await fetch("/api/" + path, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch("/api/" + path, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new ApiError("network", "课堂连接中断，请检查网络后重试");
+  }
   if (!res.ok) {
     const info = await res.json().catch(() => null);
-    throw Error(info?.error?.message || "课堂服务暂不可用，请检查后端连接");
+    if (res.status === 401 && path !== "auth/login") signIn();
+    throw new ApiError(
+      info?.error?.code ?? "http_" + res.status,
+      info?.error?.message || "课堂服务暂不可用，请检查后端连接",
+    );
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
 const detail = (id: string) => request<Room>("sessions/" + id);
-const courseId = async () => {
-  const courses = await request<{ id: string }[]>("courses");
-  if (!courses[0]) throw Error("暂无可用课程");
-  return courses[0].id;
+const current = async (courseId: string) => {
+  const ref = await request<{ session_id: string } | null>(
+    "courses/" + courseId + "/sessions/current",
+  );
+  return ref ? detail(ref.session_id) : null;
 };
-const live: typeof mock = {
-  scenario() {},
+const live = {
+  scenario(_value: string) {},
   async me() {
+    return (await request<{ username: string }>("auth/me")).username;
+  },
+  login: (username: string, password: string) =>
+    request<void>("auth/login", "POST", { username, password }),
+  logout: () => request<void>("auth/logout", "POST"),
+  courses: () => request<Course[]>("courses"),
+  current,
+  async create(courseId: string) {
     try {
-      return (await request<{ username: string }>("auth/me")).username;
+      return (
+        await request<{ session_id: string }>(
+          "courses/" + courseId + "/sessions",
+          "POST",
+        )
+      ).session_id;
     } catch (e) {
-      if (e instanceof Error && e.message === "请先登录") return null;
+      if (e instanceof ApiError && e.code === "active_session_exists") {
+        const existing = await current(courseId);
+        if (existing) return existing.session.id;
+      }
       throw e;
     }
   },
-  login: (username, password) =>
-    request<void>("auth/login", "POST", { username, password }),
-  logout: () => request<void>("auth/logout", "POST"),
-  async current() {
-    const r = await request<{ id: string } | null>(
-      "courses/" + (await courseId()) + "/sessions/current",
-    );
-    return r ? detail(r.id) : null;
-  },
-  async create() {
-    return (
-      await request<{ id: string }>(
-        "courses/" + (await courseId()) + "/sessions",
-        "POST",
-      )
-    ).id;
-  },
   detail,
-  chunk: (id, kp) => request("chunks/" + kp + "?session_id=" + id),
-  draft: (id, answers) =>
-    request("sessions/" + id + "/draft", "PUT", { answers }),
-  action: (id, type, text) =>
-    request("sessions/" + id + (type === "end" ? "/end" : "/actions"), "POST", {
-      type,
-      text,
-      request_id: crypto.randomUUID(),
-    }),
-  subscribe(id, fn) {
+  chunk: (id: string, chunk: string) =>
+    request<{ heading_path: string; content: string }>(
+      "chunks/" + chunk + "?session_id=" + id,
+    ),
+  draft: (id: string, answers: Answers) =>
+    request<void>("sessions/" + id + "/draft", "PUT", { answers }),
+  action: (
+    id: string,
+    action: Action,
+    text: string,
+    answers: Answers,
+    request_id: string,
+  ) =>
+    action === "end"
+      ? request<void>("sessions/" + id + "/end", "POST")
+      : request<{ operation_id: string }>(
+          "sessions/" + id + "/actions",
+          "POST",
+          {
+            action,
+            request_id,
+            ...(action === "ask"
+              ? { text }
+              : action === "submit"
+                ? { answers }
+                : {}),
+          },
+        ),
+  subscribe(id: string, fn: (e: StreamEvent) => void) {
     const s = new EventSource("/api/sessions/" + id + "/events");
+    let closed = false;
+    const close = () => {
+      closed = true;
+      s.close();
+      window.removeEventListener("offline", disconnect);
+    };
     for (const event of [
       "snapshot",
       "op_started",
@@ -73,17 +121,22 @@ const live: typeof mock = {
       "ping",
       "quiz_ready",
     ] as const)
-      s.addEventListener(event, (e) =>
-        fn({ event, data: JSON.parse((e as MessageEvent).data) }),
-      );
-    s.onerror = () => {
-      s.close();
+      s.addEventListener(event, (e) => {
+        if (closed) return;
+        if (event === "stage") close();
+        fn({ event, data: JSON.parse((e as MessageEvent).data) });
+      });
+    function disconnect() {
+      if (closed) return;
+      close();
       fn({
         event: "notice",
-        data: { code: "offline", text: "课堂连接中断，请刷新重试" },
+        data: { code: "offline", text: "连接中断，正在恢复课堂…" },
       });
-    };
-    return () => s.close();
+    }
+    s.onerror = disconnect;
+    window.addEventListener("offline", disconnect);
+    return close;
   },
 };
 export const api = demo ? (await import("./mock")).mock : live;

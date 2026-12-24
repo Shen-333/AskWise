@@ -17,8 +17,23 @@ npm run dev
 
 ## 真实模式与测试
 
-在 frontend/.env.local 设置 `VITE_MODE=live` 并重启开发服务。Vite 将 /api 转发到 http://127.0.0.1:8000。使用与后端 SITE_ORIGIN 相同的页面地址和已初始化的账号。HTTP 及事件入口见 src/api.ts。真实课堂路由和 SSE 重连在 Day 4 联调，连接失败时显示错误。删除该设置并重启可回到模拟模式。
+本机可同时保留 5173 模拟预览和 [5174 真实课堂](http://127.0.0.1:5174/login)。在两个独立 PowerShell 终端分别启动。下列设置仅在对应终端生效。开发库和演示账号见 [4.1](../docs/每日开发阶段手册/day04/任务4.1-完成课堂接口.md)，勿把密码放进 VITE_ 变量。真实讲解、答疑和出题会消耗云端额度。
 
+```powershell
+# backend
+$env:SITE_ORIGIN='http://127.0.0.1:5174'
+uv run --locked --env-file ../data/day4.env uvicorn app.main:create_app --factory --loop asyncio:SelectorEventLoop --workers 1 --host 127.0.0.1 --port 8000
+```
+
+```powershell
+# frontend
+$env:VITE_MODE='live'
+npm run dev -- --host 127.0.0.1 --port 5174 --strictPort --bypass-lock
+```
+
+Vite 将 /api 转发至 127.0.0.1:8000。保持浏览器地址与 SITE_ORIGIN 一致。生产构建也要在运行 npm run build 前设置 VITE_MODE=live。真实模式不使用模拟凭据，不在服务失败时切换到模拟课堂。
+
+- `npm run test:live` 使用单独的 Playwright 配置。保持 5174 真实前端运行并留出 8000，测试自行启动和重启后端，使用 data/day4.env 中的开发库和 student1、student2 演示账号。请先确保 student1 没有需要保留的进行中课堂，测试会继续并结束演示课。明确允许真实调用后在 frontend 终端设置 `$env:ASKWISE_LIVE_TEST='1'`。截图在 test-results/live，先保留证据再运行默认离线测试。
 - `npm run lint` 运行静态检查。
 - `npm run build` 检查类型并构建至 dist。
 - `npm test` 使用已安装的 Microsoft Edge 和独立的 5193 端口运行模拟课堂测试。设置环境变量 CAPTURE=1 可在 test-results 中保留走查截图。

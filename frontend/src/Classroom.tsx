@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { LessonText, display, breakdown } from "./LessonText";
+import { LessonText } from "./LessonText";
+import { display, breakdown } from "./review";
 import Markdown from "react-markdown";
 import {
   BookOpen,
@@ -14,9 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { Header } from "./Header";
-import { api, demo } from "./api";
+import { api, demo, ApiError } from "./api";
 import {
-  heading,
   titles,
   type Action,
   type Answers,
@@ -126,53 +126,27 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   const feed = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const guard = useRef(false);
-  async function refresh() {
-    const r = await api.detail(id);
+  const generation = useRef(0);
+  const detach = useRef<() => void>(() => {});
+  const [recovering, recover] = useState(false);
+  function show(r: Room) {
     setRoom(r);
-    choose(r.draft_answers);
+    choose(r.submission?.answers ?? r.draft_answers);
     setActive(r.progress.taught_kps.at(-1) ?? "");
     streaming(undefined);
-    return r;
   }
-  async function run(action: Action, text = "", quick = false) {
-    if (guard.current) return;
-    guard.current = true;
-    lock(action);
-    fail("");
-    notify("");
-    try {
-      await api.action(id, action, text);
-      if (demo || action === "end") await refresh();
-      if (action === "ask" && !quick) write("");
-      if (action === "submit" || action === "quiz")
-        panel.current?.scrollTo(0, 0);
-    } catch (e) {
-      fail((e as Error).message);
-      retry.current = () => run(action, text, quick);
-      streaming(undefined);
-    } finally {
-      guard.current = false;
-      lock(undefined);
-      configure("");
-    }
+  function unlock() {
+    guard.current = false;
+    lock(undefined);
+    configure("");
   }
-  const initial = useEffectEvent(() =>
-    refresh()
-      .then((r) => {
-        if (demo && !r.messages.length) void run("start");
-      })
-      .catch((e) => fail(e.message)),
-  );
-  const receive = useEffectEvent((e: StreamEvent) => {
+  function receive(e: StreamEvent) {
     switch (e.event) {
-      case "op_started":
-        lock(e.data.action);
-        break;
       case "snapshot":
       case "msg_start":
         streaming({
           id: e.data.message_id,
-          role: e.data.role || "lecturer",
+          role: e.data.role,
           text: e.data.text ?? "",
         });
         break;
@@ -183,34 +157,121 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
             : m,
         );
         break;
-      case "msg_end":
-        if (!demo) void refresh().catch((err) => fail(err.message));
-        break;
-      case "quiz_ready":
-        setRoom((r) => (r ? { ...r, quiz: e.data } : r));
-        break;
-      case "stage":
-        lock(undefined);
-        if (!demo) void refresh().catch((err) => fail(err.message));
-        break;
       case "notice":
         notify(e.data.text);
         break;
-      case "ping":
-        break;
+    }
+  }
+  // 每次读取或订阅持有独立序号，失效的连接不能覆盖新课堂状态。
+  function watch() {
+    const seq = ++generation.current;
+    detach.current();
+    detach.current = api.subscribe(id, (e) => {
+      if (seq !== generation.current) return;
+      if (e.event === "stage") {
+        void sync(false, e.data.status === "failed");
+      } else if (e.event === "notice" && e.data.code === "offline") {
+        void sync(true);
+      } else receive(e);
+    });
+  }
+  async function sync(reconnect = false, failed = false) {
+    const seq = ++generation.current;
+    detach.current();
+    if (reconnect) recover(true);
+    for (let attempt = 0; seq === generation.current; attempt++) {
+      if (reconnect || attempt)
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.min(400 * (attempt + 1), 2500)),
+        );
+      if (seq !== generation.current) return;
+      try {
+        const r = await api.detail(id);
+        if (seq !== generation.current) return;
+        show(r);
+        recover(false);
+        if (r.operation) {
+          guard.current = true;
+          lock(r.operation.action);
+          watch();
+        } else {
+          unlock();
+          if (failed) fail("操作未完成，请重试");
+        }
+        return;
+      } catch (e) {
+        if (seq !== generation.current) return;
+        if (
+          (guard.current || reconnect) &&
+          e instanceof ApiError &&
+          ["network", "http_503", "http_502", "http_500"].includes(e.code)
+        ) {
+          recover(true);
+          continue;
+        }
+        recover(false);
+        fail((e as Error).message);
+        retry.current = () => location.reload();
+        return;
+      }
+    }
+  }
+  async function run(
+    action: Action,
+    text = "",
+    quick = false,
+    requestId = crypto.randomUUID(),
+    sent = answers,
+  ) {
+    if (guard.current) return;
+    guard.current = true;
+    lock(action);
+    fail("");
+    notify("");
+    retry.current = () => run(action, text, quick, crypto.randomUUID(), sent);
+    try {
+      const current = generation.current;
+      await api.action(id, action, text, sent, requestId);
+      if (current !== generation.current) return;
+      if (action === "ask" && !quick) write("");
+      if (action === "submit" || action === "quiz")
+        panel.current?.scrollTo(0, 0);
+      if (demo || action === "end") {
+        show(await api.detail(id));
+        unlock();
+      } else watch();
+    } catch (e) {
+      fail((e as Error).message);
+      retry.current = () => run(action, text, quick, requestId, sent);
+      streaming(undefined);
+      unlock();
+    }
+  }
+  const initial = useEffectEvent(async () => {
+    if (!demo) return sync();
+    try {
+      const r = await api.detail(id);
+      show(r);
+      if (!r.messages.length) void run("start");
+    } catch (e) {
+      fail((e as Error).message);
     }
   });
+  const onMock = useEffectEvent(receive);
+  const stopWatching = useEffectEvent(() => {
+    generation.current++;
+    detach.current();
+  });
   useEffect(() => {
-    const off = api.subscribe(id, (e) => receive(e));
-    let subscribed = true;
+    let active = true;
+    if (demo) detach.current = api.subscribe(id, (e) => onMock(e));
     queueMicrotask(() => {
-      if (subscribed) void initial();
+      if (active) void initial();
     });
     return () => {
-      subscribed = false;
-      off();
+      active = false;
+      stopWatching();
     };
-    // 一个课堂只在进入时建立一次订阅。
   }, [id]);
   useEffect(() => {
     const el = feed.current;
@@ -250,7 +311,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   if (!room)
     return (
       <p>
-        {error || "加载课堂…"}{" "}
+        <span role={error ? "alert" : "status"}>{error || "加载课堂…"}</span>{" "}
         {error && (
           <>
             <button onClick={() => location.reload()}>重试</button>
@@ -261,6 +322,14 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
     );
   const { session, progress, messages, quiz, submission } = room;
   const n = progress.taught_kps.length;
+  const topics =
+    progress.knowledge_points ??
+    (demo
+      ? titles.map((name, i) => ({ name, code: "kp" + (i + 1), seq: i + 1 }))
+      : []);
+  const topic = (kp: string) => topics.find((t) => t.code === kp);
+  const heading = (kp: string) => topic(kp)?.name ?? kp;
+  const total = progress.total_segments;
   const ended = session.status === "ended";
   const locked = !!busy || saving === "保存中…" || saving === "保存失败";
   const missed =
@@ -271,7 +340,8 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
     <div className="classroom">
       <Header name={name} locked={locked}>
         <a href="/" className="title">
-          {session.course_title} <small>{session.version_id}</small>
+          {session.course_title}{" "}
+          <small>{session.version_no ?? session.version_id}</small>
         </a>
         <span className="stage" aria-live="polite">
           {busy ? stages[busy] : session.display_stage}
@@ -297,23 +367,26 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
       <main className="grid">
         <nav>
           <h3>
-            课程目录 <small>{n}/5</small>
+            课程目录{" "}
+            <small>
+              {n}/{total}
+            </small>
           </h3>
-          <progress value={n} max={5} />
+          <progress value={n} max={total} />
           <div>
-            {titles.map((t, i) => {
-              const kp = "kp" + (i + 1);
+            {topics.map(({ name: t, code: kp, seq }) => {
+              const taught = progress.taught_kps.includes(kp);
               return (
                 <button
                   key={kp}
-                  disabled={i >= n}
+                  disabled={!taught}
                   aria-current={active === kp}
                   onClick={() => {
                     setActive(kp);
                     jump(kp);
                   }}
                 >
-                  <span>{i < n && active !== kp ? <Check /> : i + 1}</span>
+                  <span>{taught && active !== kp ? <Check /> : seq}</span>
                   {t}
                 </button>
               );
@@ -329,7 +402,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
               >
                 {m.role === "lecturer" && (
                   <h2>
-                    <small>第 {m.kp_id.slice(2)} 讲</small>
+                    <small>第 {m.segment ?? topic(m.kp_id)?.seq} 讲</small>
                     {heading(m.kp_id)}
                   </h2>
                 )}
@@ -350,7 +423,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                 ))}
               </article>
             ))}
-            {stream && (
+            {stream && !messages.some((m) => m.id === stream.id) && (
               <article>
                 <Speaker role={stream.role} />
                 <Markdown skipHtml components={{ img: () => null }}>
@@ -365,7 +438,11 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                 {error} <button onClick={() => retry.current()}>重试</button>
               </div>
             )}
-            {notice && <p>{notice}</p>}
+            {recovering ? (
+              <p role="status">连接中断，正在恢复课堂…</p>
+            ) : (
+              notice && <p>{notice}</p>
+            )}
             {busy ? (
               <b>{stages[busy]}…</b>
             ) : ended ? (
@@ -376,6 +453,8 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
               </button>
             ) : quiz ? (
               <b>请在练习区完成测验</b>
+            ) : n === 0 && !demo ? (
+              <button onClick={() => run("start")}>重试首讲</button>
             ) : (
               n > 0 && (
                 <>
@@ -392,7 +471,10 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                     </div>
                   )}
                   <div className="actions">
-                    <button disabled={n >= 5} onClick={() => run("continue")}>
+                    <button
+                      disabled={n >= total}
+                      onClick={() => run("continue")}
+                    >
                       继续讲解
                       <ChevronRight />
                     </button>
@@ -438,14 +520,26 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                   src="/fruit.svg"
                   alt="苹果和梨的索引示例"
                 />
-                <h4>Python 列表与字典入门</h4>
+                <h4>{session.course_title}</h4>
                 <p>点击讲解中的引用编号，查看对应的教材原文。</p>
-                {progress.taught_kps.map((kp, i) => (
-                  <button className="chapter" key={kp} onClick={() => open(kp)}>
-                    <BookOpen />[{i + 1}] {heading(kp)}
-                    <ChevronRight />
-                  </button>
-                ))}
+                {progress.taught_kps.map((kp, i) => {
+                  const sourceId = demo
+                    ? kp
+                    : messages.find(
+                        (m) => m.role === "lecturer" && m.kp_id === kp,
+                      )?.citations[0]?.chunk_id;
+                  return (
+                    <button
+                      className="chapter"
+                      key={kp}
+                      disabled={!sourceId}
+                      onClick={() => sourceId && open(sourceId)}
+                    >
+                      <BookOpen />[{i + 1}] {heading(kp)}
+                      <ChevronRight />
+                    </button>
+                  );
+                })}
               </>
             ) : (
               <>
@@ -462,7 +556,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                     <strong>
                       答对 {submission.score}/{submission.total}
                     </strong>
-                    {breakdown(quiz.questions, answers)}
+                    {breakdown(quiz.questions, answers, heading)}
                     <p>
                       {wrong.length
                         ? "建议复习" +
@@ -548,7 +642,10 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                           正确答案 {display(q, q.answer)}
                         </b>
                         <LessonText text={q.explanation ?? ""} />
-                        <button className="cite" onClick={() => open(q.kp_id)}>
+                        <button
+                          className="cite"
+                          onClick={() => open(demo ? q.kp_id : q.chunk_id!)}
+                        >
                           查看原文
                         </button>
                         <button

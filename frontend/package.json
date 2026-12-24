@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "playwright test --reporter=line"
+    "test": "playwright test --reporter=line",
+    "test:live": "playwright test --config playwright.live.config.ts --reporter=line"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
