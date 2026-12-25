@@ -219,7 +219,9 @@ npm.cmd test
 
 ## 实测结果与限制
 
-截至 2026-12-25 的 [Day 5 验收记录](evaluations/acceptance.md)中，已启用的 16 项中有 15 项通过。AC-11 已[从空目录完成同机隔离复现](evaluations/reproduction.md)，另机验证待做。语音未启用。以下各行样本不同。
+[验收报告](evaluations/acceptance-report.md) · [逐项验收记录](evaluations/acceptance.md)
+
+截至 2026-12-25，已启用的 16 项中有 15 项通过。AC-11 已[从空目录完成同机隔离复现](evaluations/reproduction.md)，另机验证待做。语音未启用。以下各行样本不同。
 
 | 评估 | 结果 | 样本与解释 |
 | --- | --- | --- |
