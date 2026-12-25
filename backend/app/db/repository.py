@@ -215,6 +215,19 @@ class ClassroomRepository:
                 update.update(question_seq=number, **(saved.memory_delta or {}))
             return update
 
+    def lecture_texts(self, state: ClassroomState) -> dict[str, str]:
+        """按讲次读取已提交讲义，避免多轮追问挤掉前几讲。"""
+        keys = {f"lecture:{i}": kp for i, kp in enumerate(state["taught_kps"], 1)}
+        with self._transaction(state) as (db, room):
+            rows = db.execute(
+                select(ClassroomMessage.message_key, ClassroomMessage.content).where(
+                    ClassroomMessage.session_id == room.id,
+                    ClassroomMessage.role == "lecturer",
+                    ClassroomMessage.message_key.in_(keys),
+                )
+            )
+            return {keys[key]: text for key, text in rows}
+
     def question_sources(self, state: ClassroomState) -> dict[str, tuple[str, str]]:
         """返回已讲范围在数据库内的分块、业务编码和原文。"""
         with self._transaction(state) as (db, room):

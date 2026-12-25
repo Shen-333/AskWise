@@ -155,10 +155,16 @@ async def main():
     mode.add_argument("--report", action="store_true")
     p.add_argument("--limit", type=int, choices=range(1, 9), default=1)
     p.add_argument("--version", choices=["v1", "v2"], default="v1")
+    p.add_argument("--batch", choices=["day4-7"], help="独立保存复采结果")
     args = p.parse_args()
     version = args.version
-    archive_path = HERE / f"sampling-{version}.json"
-    report_path = HERE / ("sampling.md" if version == "v1" else "sampling-v2.md")
+    folder = HERE / args.batch if args.batch else HERE
+    if args.batch and version != "v2":
+        p.error("复采只支持 v2")
+    if args.live:
+        folder.mkdir(exist_ok=True)
+    archive_path = folder / f"sampling-{version}.json"
+    report_path = folder / ("sampling.md" if version == "v1" else "sampling-v2.md")
     data = load_course(
         ROOT
         / "courses"

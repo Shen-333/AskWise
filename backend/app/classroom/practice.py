@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.llm.client import ModelClient, new_llm
 
 MARKER = re.compile(
-    r"(?m)^[ \t>#*💡🤔📝-]*[【「]?(?:随堂思考题?|思考题?|想一想|小思考)[」】]?"
+    r"(?m)^[ \t>#*💡🤔📝-]*[【「]?(?:随堂思考题?|(?:简短)?思考题?|想一想|小思考)[」】]?"
     r"(?=[\s*：:，,])[*：:，,\s]*"
 )
 

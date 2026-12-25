@@ -98,6 +98,7 @@ def select_samples(archive):
 
 
 def report(archive, path):
+    trial = "../sampling-v2-trial.json" if path.parent.name == "day4-7" else "sampling-v2-trial.json"
     version = archive.get("version", "v1")
     selected = select_samples(archive)
     rows = archive["rounds"]
@@ -125,7 +126,7 @@ def report(archive, path):
     ]
     if version == "v2":
         lines[8:8] = [
-            f"本版排除带编号的问句 {s['问句']} 条。此前[试采](sampling-v2-trial.json)发现列表方法拼写与参数数量问题，增加静态校验后重新采集，试采未并入本批。",
+            f"本版排除带编号的问句 {s['问句']} 条。此前[试采]({trial})发现列表方法拼写与参数数量问题，增加静态校验后重新采集，试采未并入本批。",
             "",
         ]
     for model in sorted({e["model"] for e in calls}):

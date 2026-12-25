@@ -52,7 +52,8 @@ class Channel:
         if self.closed:
             return
         if kind == "notice":
-            self.send(frame("notice", code="teaching_fallback", text=data["text"]))
+            code = "timeout_retry" if data.get("code") == "timeout_retry" else "teaching_fallback"
+            self.send(frame("notice", code=code, text=data["text"]))
             return
         mid = data.get("message_id")
         if kind == "msg_start":

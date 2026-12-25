@@ -40,6 +40,15 @@ class Room:
     version_id: UUID
 
 
+def timeout_notice():
+    from langgraph.config import get_stream_writer
+
+    get_stream_writer()({
+        "event": "notice",
+        "data": {"code": "timeout_retry", "text": "模型响应超时，正在自动重试…"},
+    })
+
+
 def real_graph(engine, room, saver):
     with Session(engine) as db:
         version = db.get(CourseVersion, room.version_id)
@@ -50,9 +59,9 @@ def real_graph(engine, room, saver):
     model = new_llm()
     codes = [kp.id for kp in data.course.knowledge_points]
     graph = build_graph(
-        ModelClient(model, "lecturer", 600),
-        ModelClient(model, "assistant", 400),
-        ModelClient(model, "examiner", 1800, schema=QuizOutput),
+        ModelClient(model, "lecturer", 600, on_timeout_retry=timeout_notice),
+        ModelClient(model, "assistant", 400, on_timeout_retry=timeout_notice),
+        ModelClient(model, "examiner", 1800, schema=QuizOutput, on_timeout_retry=timeout_notice),
         codes,
         saver,
         lecture_resources=LectureResources(data),

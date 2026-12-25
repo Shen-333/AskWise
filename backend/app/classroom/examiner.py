@@ -5,6 +5,7 @@ import json
 import logging
 from uuid import uuid4
 
+from app.classroom.practice import split_lecture
 from app.classroom.prompts.examiner import examiner_prompt
 from app.classroom.quiz_validation import (
     ScopeError,
@@ -18,6 +19,21 @@ from app.classroom.schemas import QuizOutput
 from app.llm.client import ModelClient
 
 logger = logging.getLogger(__name__)
+
+
+async def exam_lessons(state, repository):
+    if repository is not None:
+        texts = await asyncio.to_thread(repository.lecture_texts, state)
+    else:
+        texts = {
+            msg.additional_kwargs.get("kp_id"): msg.content
+            for msg in state.get("recent_messages", [])
+            if msg.name == "lecturer"
+        }
+    return {
+        kp: split_lecture(texts[kp])[0]
+        for kp in state["taught_kps"] if texts.get(kp)
+    }
 
 
 async def generate_exam(model, resources, state, repository=None):
@@ -63,17 +79,19 @@ async def generate_exam(model, resources, state, repository=None):
         )
         if client.schema is not QuizOutput:
             raise ValueError("出题客户端需配置 QuizOutput")
+        lessons = await exam_lessons(state, repository) if latest else None
         prompt = examiner_prompt(
             points,
             state.get("confusion", []),
             sources,
             paper_types(len(taught)) if latest else None,
+            lessons=lessons,
         )
         try:
             reply = await client.ainvoke(
                 prompt,
                 transform=lambda quiz: validate_quiz(
-                    quiz, taught, sources, latest=latest
+                    quiz, taught, sources, latest=latest, lessons=lessons
                 ),
             )
             draft = json.loads(reply.content)

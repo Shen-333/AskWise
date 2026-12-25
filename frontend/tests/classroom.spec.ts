@@ -378,3 +378,17 @@ test("随堂思考可跳过、重试、查看讲解并跨测验保留", async ({
   await expect(first.locator(".practice-turn")).toHaveCount(3);
   await expect(third).toContainText("讲师讲解");
 });
+
+test("超时重试、预置讲义来源和刷新续讲", async ({ page: p }) => {
+  await enter(p);
+  await p.getByLabel("演示选项").selectOption("timeout");
+  await button(p, "继续讲解").click();
+  await expect(p.getByText("模型响应超时，正在自动重试…")).toBeVisible();
+  const note = p.locator("#lecture-kp2").getByRole("note");
+  await expect(note).toContainText("预置讲义");
+  await p.reload();
+  await expect(note).toContainText("预置讲义");
+  await button(p, "继续讲解").click();
+  await expect(p.locator("#lecture-kp3 .practice")).toBeVisible();
+  await expect(p.getByRole("note")).toHaveCount(1);
+});

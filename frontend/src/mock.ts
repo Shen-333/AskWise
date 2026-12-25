@@ -340,7 +340,12 @@ export const mock = {
       if (fault("action")) throw Error("操作失败，请重试");
       const taught = r.progress.taught_kps;
       const n = taught.length;
-      const message = async (role: Role, content: string, kp_id: string) => {
+      const message = async (
+        role: Role,
+        content: string,
+        kp_id: string,
+        origin = "mock",
+      ) => {
         const mid = uid();
         const citations = ["lecturer", "assistant"].includes(role)
           ? [
@@ -358,7 +363,7 @@ export const mock = {
           citations,
           role,
           seq: r.messages.length + 1,
-          origin: "mock",
+          origin,
         };
         if (role === "lecturer") {
           const [lesson, thought] = content.split("\n\n**想一想**　");
@@ -394,10 +399,26 @@ export const mock = {
         if (n >= 5 || r.quiz || (action === "start" && n))
           throw Error("不能继续讲解");
         const kp = "kp" + (n + 1);
+        const preset = fault("timeout");
+        if (preset) {
+          send({
+            event: "notice",
+            data: {
+              code: "timeout_retry",
+              text: "模型响应超时，正在自动重试…",
+            },
+          });
+          await wait(800);
+        }
+        const lesson =
+          r.session.version_id === "v2" ? revisedLessons[n] : lessons[n];
         await message(
           "lecturer",
-          r.session.version_id === "v2" ? revisedLessons[n] : lessons[n],
+          preset
+            ? revisedSections[n].split("```")[2].trim().split("\n\n")[0]
+            : lesson,
           kp,
+          preset ? "preset" : "mock",
         );
         if (r.session.version_id === "v2") r.suggestions = suggestions[kp];
         taught.push(kp);

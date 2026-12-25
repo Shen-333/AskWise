@@ -93,11 +93,24 @@ class ModelClient:
         max_tokens: int,
         *,
         schema: type[BaseModel] | None = None,
+        on_timeout_retry=None,
     ):
         self.model = model
         self.role = role
         self.max_tokens = max_tokens
         self.schema = schema
+        self.on_timeout_retry = on_timeout_retry
+
+    def _retry_notice(self, exc):
+        if self.on_timeout_retry is None:
+            return
+        from httpx import TimeoutException
+        from openai import APITimeoutError
+
+        if isinstance(exc, (TimeoutError, TimeoutException, APITimeoutError)) or (
+            getattr(exc, "status_code", None) == 408
+        ):
+            self.on_timeout_retry()
 
     @contextmanager
     def _attempt(self, attempt, mode):
@@ -157,6 +170,7 @@ class ModelClient:
             except Exception as exc:
                 if attempt == 2 or not _retryable(exc):
                     raise
+                self._retry_notice(exc)
 
     async def ainvoke(self, messages, *, transform=None):
         """请求 JSON 对象。数组型根模型通过 questions 信封传输，返回时还原数组。"""
@@ -202,3 +216,4 @@ class ModelClient:
             except Exception as exc:
                 if attempt == 2 or not _retryable(exc):
                     raise
+                self._retry_notice(exc)

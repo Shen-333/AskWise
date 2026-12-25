@@ -122,3 +122,44 @@ def test_teaching_archive(tmp_path):
     path = tmp_path / "report.md"
     report(a, path)
     assert path.read_text(encoding="utf8").count("待评") == 100
+
+
+@pytest.mark.parametrize("folder", [EVAL, EVAL / "day4-7"])
+def test_review_complete(folder):
+    import re
+
+    archive = json.loads((folder / "sampling-v2.json").read_text(encoding="utf8"))
+    body = (folder / "sampling-v2.md").read_text(encoding="utf8")
+    assert archive["sources"] == json.loads(
+        (EVAL / "sampling-v2.json").read_text(encoding="utf8")
+    )["sources"]
+    assert all(row["prompts"] == archive["signature"]["prompts"] for row in archive["rounds"])
+    assert select_samples(archive)["complete"]
+    assert "待评" not in body
+    for kind, pattern in [
+        ("Q", r"仅涉及已讲内容　[是否] ｜ 答案有依据　[是否] ｜ 原因　.+"),
+        ("C", r"原文支持陈述　(?:支持|部分支持|不支持) ｜ 原因　.+"),
+    ]:
+        parts = re.split(r"(?m)^### " + kind + r"(\d+) · ", body)
+        assert parts[1::2] == [f"{i:02}" for i in range(1, 21)]
+        assert all(re.search(pattern, part) for part in parts[2::2])
+
+
+def test_resampled_defects():
+    from app.classroom.quiz_validation import check_list_question
+    from app.classroom.schemas import QuizQuestion
+    from app.llm.client import OutputError
+
+    archive = json.loads((EVAL / "day4-7/sampling-v2.json").read_text(encoding="utf8"))
+    rejected = []
+    for i, row in enumerate(archive["rounds"]):
+        lessons = {m["kp_id"]: m["text"].split("思考题：")[0] for m in row["messages"]}
+        for j, raw in enumerate(row["questions"]):
+            q = QuizQuestion.model_validate(raw)
+            try:
+                check_list_question(q, lessons)
+            except OutputError:
+                rejected.append(4 * i + j + 1)
+    assert rejected == [3, 5, 9, 15, 17]
+    corrected = dict(archive["rounds"][3]["questions"][2], answer="D")
+    check_list_question(QuizQuestion.model_validate(corrected))

@@ -133,12 +133,89 @@ def check_code(stem: str):
                     raise OutputError("题干打印次数与代码不符")
 
 
+
+def _list_result(stem):
+    """只推导单个字符串列表的直接替换与删除。遇到其他语法不作推断。"""
+    blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", stem, re.S)
+    if len(blocks) != 1 or "的值" not in stem:
+        return None
+    statements = ast.parse(blocks[0].strip()).body
+    if not statements:
+        return None
+    match statements[0]:
+        case ast.Assign(targets=[ast.Name(id=name)], value=ast.List(elts=items)):
+            if not all(isinstance(e, ast.Constant) and type(e.value) is str for e in items):
+                return None
+            values = [e.value for e in items]
+        case _:
+            return None
+    for stmt in statements[1:]:
+        match stmt:
+            case ast.Assign(targets=[target], value=ast.Constant(value=str() as value)):
+                pass
+            case ast.Delete(targets=[target]):
+                value = None
+            case _:
+                return None
+        match target:
+            case ast.Subscript(value=ast.Name(id=var), slice=ast.Constant(value=index)):
+                if var != name or type(index) is not int:
+                    return None
+            case _:
+                return None
+        if not 0 <= index < len(values):
+            raise OutputError("列表修改下标越界")
+        if value is None:
+            del values[index]
+        else:
+            values[index] = value
+    return values
+
+
+def check_list_question(q, lessons=None):
+    if q.kp_id not in {"kp1", "kp2"}:
+        return
+    text = " ".join([q.stem, *(o.text for o in q.options), q.explanation])
+    if re.search(r"\[\s*-\d+\s*\]", text):
+        raise ScopeError("本课程未讲负索引")
+    if lessons is not None:
+        lesson = lessons.get(q.kp_id, "")
+        for term in ("insert", "append", "IndexError", "del"):
+            if re.search(rf"(?<![a-zA-Z]){term}(?![a-zA-Z])", text) and term not in lesson:
+                raise ScopeError("涉及讲义未介绍的列表操作")
+    if q.type == "fill_blank" and re.search(r"\.insert\(\s*___\s*,", q.stem):
+        if re.search(r"(?:索引|下标)\s*(?:为|是|=)?\s*\d+", q.stem):
+            raise OutputError("题干直接给出了插入下标")
+        if not re.search(r"第.{1,3}(?:位|个|项)|最前|首位|使.{0,20}(?:打印|输出|得到)", q.stem):
+            raise OutputError("缺少明确的插入目标")
+        if not re.fullmatch(r"0|[1-9][0-9]*", q.answer):
+            raise OutputError("本课插入下标须为非负整数")
+    if q.type != "single_choice" or q.kp_id != "kp2":
+        return
+    values = _list_result(q.stem)
+    if values is None:
+        return
+    matches = []
+    for option in q.options:
+        try:
+            parsed = ast.literal_eval(option.text.strip("` "))
+        except (ValueError, SyntaxError):
+            return  # 含自然语言描述的选项无法只按列表比较
+        if not isinstance(parsed, list):
+            return
+        if parsed == values:
+            matches.append(option.id)
+    if matches != [q.answer]:
+        raise OutputError("选项与列表修改结果不一致")
+
+
 def validate_quiz(
     quiz: QuizOutput,
     taught: set[str],
     sources: list[Source],
     *,
     latest: str | None = None,
+    lessons: dict[str, str] | None = None,
 ) -> list[dict]:
     """QuizOutput 已检查结构、题量、选项和唯一答案。另核对范围与出处。"""
     draft = []
@@ -162,6 +239,7 @@ def validate_quiz(
             check_code(
                 q.stem.replace("___", q.answer) if q.type == "fill_blank" else q.stem
             )
+            check_list_question(q, lessons)
     return draft
 
 

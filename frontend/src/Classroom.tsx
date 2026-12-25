@@ -114,6 +114,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   const [practicing, setPracticing] = useState(false);
   const [busy, lock] = useState<Action>();
   const [error, fail] = useState("");
+  const [retrying, setRetrying] = useState(false);
   const [notice, notify] = useState("");
   const [question, write] = useState("");
   const [source, open] = useState("");
@@ -161,6 +162,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
     streaming(undefined);
   }
   function unlock() {
+    setRetrying(false);
     guard.current = false;
     lock(undefined);
     configure("");
@@ -183,7 +185,8 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
         );
         break;
       case "notice":
-        notify(e.data.text);
+        setRetrying(e.data.code === "timeout_retry");
+        if (e.data.code !== "timeout_retry") notify(e.data.text);
         break;
     }
   }
@@ -392,6 +395,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
             <option value="action">下次操作失败</option>
             <option value="chunk">原文加载失败</option>
             <option value="draft">草稿保存失败</option>
+            <option value="timeout">下一讲超时后使用预置讲义</option>
             <option value="short">预置短卷</option>
           </select>
         )}
@@ -439,6 +443,9 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                   </h2>
                 )}
                 <Speaker role={m.role} />
+                {m.role === "lecturer" && m.origin === "preset" && (
+                  <p role="note">以下内容来自预置讲义。</p>
+                )}
                 {m.role === "student" ? (
                   <p>{m.content}</p>
                 ) : (
@@ -500,7 +507,9 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
             ) : loadingRecord ? (
               <b>正在读取测验记录…</b>
             ) : busy ? (
-              <b>{stages[busy]}…</b>
+              <b role="status">
+                {retrying ? "模型响应超时，正在自动重试…" : stages[busy] + "…"}
+              </b>
             ) : ended ? (
               <a href="/">返回课程入口</a>
             ) : past ? (
