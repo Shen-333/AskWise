@@ -319,6 +319,16 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
       nav.scrollLeft =
         current.offsetLeft - nav.clientWidth / 2 + current.clientWidth / 2;
   }, [active]);
+  // On phones the quiz sits below the lesson. Move only on a new paper
+  // or a change to review mode, never while the student edits a draft.
+  const paperId = (past ?? room)?.quiz?.id;
+  const reviewing = !!(past ?? room)?.submission;
+  useEffect(() => {
+    if (!paperId) return;
+    panel.current?.scrollTo(0, 0);
+    if (window.matchMedia("(max-width: 820px)").matches)
+      panel.current?.scrollIntoView({ block: "start" });
+  }, [paperId, reviewing]);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const revision = useRef(0);
   function draft(next: Answers) {
@@ -674,6 +684,22 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                           )
                         : "全部正确，继续保持！"}
                     </p>
+                    {wrong.length > 0 && (
+                      <div className="review-links">
+                        {wrong.map((q) => (
+                          <button
+                            key={q.id}
+                            onClick={() => {
+                              const target = document.getElementById("review-" + q.seq);
+                              target?.focus({ preventScroll: true });
+                              target?.scrollIntoView({ block: "start" });
+                            }}
+                          >
+                            第 {q.seq} 题 · {answers[q.id]?.trim() ? "答错" : "漏答"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="saving" role="status">
@@ -685,7 +711,12 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                   </div>
                 )}
                 {quiz.questions.map((q) => (
-                  <section className="question" key={q.id}>
+                  <section
+                    className="question"
+                    key={q.id}
+                    id={"review-" + q.seq}
+                    tabIndex={submission ? -1 : undefined}
+                  >
                     <small>
                       第 {q.seq} 题 ·{" "}
                       {q.type === "fill_blank"

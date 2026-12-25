@@ -392,3 +392,22 @@ test("超时重试、预置讲义来源和刷新续讲", async ({ page: p }) => 
   await expect(p.locator("#lecture-kp3 .practice")).toBeVisible();
   await expect(p.getByRole("note")).toHaveCount(1);
 });
+
+test("窄屏开测和回顾自动定位，答错与漏答可逐题跳转", async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await enter(p);
+  await button(p, "继续讲解").click();
+  await button(p, "开始测验").click();
+  await expect(p.locator(".question").first()).toBeInViewport();
+  await p.locator(".question").first().locator("input").first().check();
+  await expect(p.locator(".saving")).toContainText("已保存");
+  p.once("dialog", (d) => d.accept());
+  await button(p, "交卷").click();
+  await expect(p.locator(".result")).toBeInViewport();
+  await button(p, "第 4 题 · 漏答").click();
+  await expect(p.locator("#review-4")).toBeFocused();
+  await expect(p.locator("#review-4 .bad")).toBeInViewport();
+  await button(p, "第 1 题 · 答错").click();
+  await expect(p.locator("#review-1 .bad")).toBeInViewport();
+  await fits(p);
+});

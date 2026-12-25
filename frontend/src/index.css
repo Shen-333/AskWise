@@ -858,3 +858,21 @@ aside {
   .practice-buttons { gap: 5px; }
   .practice-buttons button { padding: 9px 6px; font-size: 14px; }
 }
+
+.review-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-links button {
+  min-height: 44px;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+.question:focus {
+  outline: 2px solid var(--g);
+  outline-offset: 2px;
+}
+.question {
+  scroll-margin-top: 12px;
+}
