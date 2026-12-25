@@ -86,6 +86,7 @@ def make_lecture_node(
             "next_segment": segment + 1,
             "taught_kps": [*state.get("taught_kps", []), kp_id],
             "current_lecture": text,
+            "lecture_texts": {**state.get("lecture_texts", {}), kp_id: text},
             "stage": "AWAITING_ACTION",
             "recent_messages": messages,
         }

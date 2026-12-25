@@ -25,7 +25,7 @@ async def exam_lessons(state, repository):
     if repository is not None:
         texts = await asyncio.to_thread(repository.lecture_texts, state)
     else:
-        texts = {
+        texts = state.get("lecture_texts") or {
             msg.additional_kwargs.get("kp_id"): msg.content
             for msg in state.get("recent_messages", [])
             if msg.name == "lecturer"

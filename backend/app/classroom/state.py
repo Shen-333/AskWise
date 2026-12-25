@@ -35,6 +35,7 @@ class ClassroomState(TypedDict, total=False):
     total_segments: int
     taught_kps: list[str]
     current_lecture: str
+    lecture_texts: dict[str, str]  # 内存课堂按讲保留正文，独立于最近六条对话
 
     # 阶段切换：只在中断点变化
     stage: Stage
