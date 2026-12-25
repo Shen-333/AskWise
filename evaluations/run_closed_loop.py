@@ -20,6 +20,11 @@ COUNT = 10
 CAP = {"chat": 10, "embedding": 5}
 TIME_LIMIT = 360
 ARCHIVE = Path(__file__).with_name("closed-loop.json")
+BATCHES = {
+    "baseline": (ARCHIVE, COUNT),
+    "diagnosis": (ARCHIVE.with_name("closed-loop-diagnosis.json"), 3),
+    "retest": (ARCHIVE.with_name("closed-loop-retest.json"), COUNT),
+}
 STEPS = ("L1", "Q1", "L2", "quiz", "submit", "review")
 QUESTION = shared.schedule()[0]["question"]
 
@@ -50,7 +55,7 @@ def load(path, config):
         return {"config": config, "rounds": []}
     archive = json.loads(path.read_text(encoding="utf8"))
     rows = archive["rounds"]
-    if (archive["config"] != config or len(rows) > COUNT
+    if (archive["config"] != config or len(rows) > config.get("rounds", COUNT)
             or len({r["id"] for r in rows}) != len(rows)
             or [r["round"] for r in rows] != list(range(1, len(rows) + 1))
             or any(r["status"] not in {"completed", "failed", "interrupted", "running"}
@@ -135,7 +140,8 @@ async def execute(row, graph, data, checkpoint):
                     events = [e for e in trace.records if e.get("session_id") == row["id"]]
                     row.update(shared.usage(events))
                     row["issues"] = [
-                        dict(phase=e.get("node"), event=e["event"], code=e.get("error_code"))
+                        dict(phase=e.get("node"), event=e["event"], code=e.get("error_code"),
+                             attempt=e.get("attempt"), fields=e.get("validation_issues", []))
                         for e in events if e.get("error_code")
                     ]
             row["status"] = "completed"
@@ -153,7 +159,7 @@ async def collect(path, config, data, factory):
     rows = archive["rounds"]
     if rows:
         shared.save(path, archive)
-    for n in range(len(rows) + 1, COUNT + 1):
+    for n in range(len(rows) + 1, config.get("rounds", COUNT) + 1):
         budget = Budget()
         graph = factory(budget)
         row = dict(round=n, id=uuid4().hex, started=shared.now(), status="running",
@@ -166,17 +172,20 @@ async def collect(path, config, data, factory):
     return rows
 
 
-def report(rows):
+def report(rows, count=COUNT):
     done = sum(map(completed, rows))
     full = sum(map(full_model, rows))
     for r in rows:
         print(r["round"], r["id"][:8], r["status"], r["steps"][-1:] or "未开始",
               r.get("score"), r.get("total"), r["used"], r.get("ms"),
               r["fallbacks"], r["issues"], r.get("error"))
-    if len(rows) != COUNT or any(r["status"] == "running" for r in rows):
-        print(f"进度 {len(rows)}/{COUNT}，未完成采集")
+    if len(rows) != count or any(r["status"] == "running" for r in rows):
+        print(f"进度 {len(rows)}/{count}，未完成采集")
         return
-    print(f"流程 {done}/{COUNT}，全模型 {full}/{COUNT}，目标", "达标" if done >= 9 else "未达标")
+    print(f"流程 {done}/{count}，全模型 {full}/{count}")
+    if count == COUNT:
+        print("流程目标", "达标" if done >= 9 else "未达标",
+              "全模型目标", "达标" if full >= 9 else "未达标")
     if all("ms" in r and not r.get("usage_incomplete") for r in rows):
         print("平均耗时 ms", round(mean(r["ms"] for r in rows), 2))
 
@@ -186,24 +195,28 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", action="store_true")
     mode.add_argument("--report", action="store_true")
+    parser.add_argument("--batch", choices=BATCHES, default="baseline")
     args = parser.parse_args()
+    path, count = BATCHES[args.batch]
     if args.report:
-        if not ARCHIVE.exists():
+        if not path.exists():
             parser.error("尚无采样记录")
-        return report(json.loads(ARCHIVE.read_text(encoding="utf8"))["rounds"])
-    print(STEPS, "10 轮，每轮预计 5 次对话、4 次向量，上限", CAP, "超时秒", TIME_LIMIT)
+        return report(json.loads(path.read_text(encoding="utf8"))["rounds"], count)
+    print(STEPS, count, "轮，每轮预计 5 次对话、4 次向量，上限", CAP, "超时秒", TIME_LIMIT)
     if not args.live:
         return
+    if args.batch == "baseline":
+        parser.error("保留 5.8 原始基线，请用 --batch diagnosis 或 --batch retest")
     from app.config import settings
 
     data = shared.load_course(shared.ROOT / "courses/python-list-dict-v2")
-    config = signature(data, settings)
+    config = dict(signature(data, settings), batch=args.batch, rounds=count)
     lock = shared.ROOT / "data/closed-loop.lock"
     lock.parent.mkdir(exist_ok=True)
     with FileLock(str(lock), timeout=0):
-        rows = asyncio.run(collect(ARCHIVE, config, data, lambda budget: shared.classroom(
+        rows = asyncio.run(collect(path, config, data, lambda budget: shared.classroom(
             data, "multi", shared.new_llm(temperature=0), budget)))
-    report(rows)
+    report(rows, count)
 
 
 if __name__ == "__main__":

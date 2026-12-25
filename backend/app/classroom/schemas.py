@@ -11,11 +11,13 @@
 
 from typing import Annotated, Literal
 
+from pydantic_core import PydanticCustomError
 from pydantic import (
     BaseModel,
     Field,
     RootModel,
     StringConstraints,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -92,34 +94,48 @@ class QuizQuestion(BaseModel):
     kp_id: NonEmptyStr
     source_ref: int = Field(ge=1, strict=True)
 
+    @field_validator("stem", mode="before")
+    @classmethod
+    def _assemble_blank(cls, value, info: ValidationInfo):
+        """只组装填空题的两个片段，旧题库的字符串仍走原校验。"""
+        if info.data.get("type") != "fill_blank" or not isinstance(value, dict):
+            return value
+        if set(value) != {"before", "after"} or not all(
+            isinstance(part, str) for part in value.values()
+        ):
+            raise PydanticCustomError("blank_parts", "填空题需要前后两个文本片段")
+        before, after = value["before"], value["after"]
+        if not (before + after).strip():
+            raise PydanticCustomError("blank_parts", "填空题缺少题干")
+        # 下游仍校验多空、连续下划线、题型、已讲范围和出处。
+        return before + "___" + after
+
     @model_validator(mode="after")
     def _check_options(self) -> "QuizQuestion":
         """校验选项与答案之间的关系，按题型检查选项数量。"""
         if self.type == "fill_blank":
-            if (
-                self.options
-                or self.stem.count("___") != 1
-                or "____" in self.stem
-                or len(self.answer) > 64
-                or len(self.answer.splitlines()) != 1
-            ):
-                raise ValueError("填空题需要一个空、无选项和单行标准答案")
+            if self.options:
+                raise PydanticCustomError("blank_options", "填空题不能有选项")
+            if self.stem.count("___") != 1 or "____" in self.stem:
+                raise PydanticCustomError("blank_marker", "填空题需要一个空")
+            if len(self.answer) > 64 or len(self.answer.splitlines()) != 1:
+                raise PydanticCustomError("blank_answer", "填空题需要单行标准答案")
             return self
         ids = [option.id for option in self.options]
         if len(set(ids)) != len(ids):
-            raise ValueError("同一题内的选项 ID 不能重复")
+            raise PydanticCustomError("duplicate_id", "同一题内的选项 ID 不能重复")
         if len({option.text for option in self.options}) != len(ids):
-            raise ValueError("同一题内选项内容不能重复")
+            raise PydanticCustomError("duplicate_text", "同一题内选项内容不能重复")
         if self.answer not in ids:
-            raise ValueError("答案必须是本题的选项 ID")
+            raise PydanticCustomError("unknown_answer", "答案必须是本题的选项 ID")
 
         if self.type == "single_choice":
             if len(self.options) != 4:
-                raise ValueError("单选题必须有 4 个选项")
+                raise PydanticCustomError("choice_count", "单选题必须有 4 个选项")
         else:
             texts = [option.text for option in self.options]
             if len(texts) != 2 or set(texts) != TRUE_FALSE_TEXTS:
-                raise ValueError("判断题的选项必须恰好是「正确」和「错误」两项")
+                raise PydanticCustomError("boolean_options", "判断题的选项必须恰好是「正确」和「错误」两项")
         return self
 
 
@@ -131,7 +147,7 @@ class QuizOutput(RootModel[list[QuizQuestion]]):
         """整份测验按 PRD 生成 3～5 道题。"""
         count = len(self.root)
         if not QUIZ_MIN_QUESTIONS <= count <= QUIZ_MAX_QUESTIONS:
-            raise ValueError(
-                f"题目数量必须在 {QUIZ_MIN_QUESTIONS} 到 {QUIZ_MAX_QUESTIONS} 道之间"
+            raise PydanticCustomError(
+                "question_count", f"题目数量必须在 {QUIZ_MIN_QUESTIONS} 到 {QUIZ_MAX_QUESTIONS} 道之间"
             )
         return self

@@ -247,14 +247,16 @@ async for chunk in graph.astream(graph_input, config, stream_mode=["custom", "up
 
 引用的后处理：后端把 `[n]` 映射为分块 ID，写入 `message_citations`，页面点击时按分块 ID 查询原文。
 
-出题的输出模型：
+出题官通过 JSON 对象的 `questions` 数组返回试卷。仅填空题可将 `stem` 分成 `before`、`after` 两个字符串，服务端在两段之间插入唯一的 `___`。原有字符串仍需满足单空约束。下表描述组装后的内部结构，存储和前端题面继续使用字符串。
+
+结构校验失败时，模型调用日志的 `validation_issues` 最多记录八条白名单字段路径和错误码，下标从 0 开始。第二次生成附上纠错提示，不回传失败的模型输出。两次都失败时继续使用原有降级策略。
 
 | 字段 | 类型 | 约束 |
 | --- | --- | --- |
 | `type` | 字符串 | `single_choice`、`true_false` 或 `fill_blank` |
 | `stem` | 字符串 | 题干，不为空 |
 | `options` | 数组 | 填空题空数组，单选题 4 项，判断题固定为「正确」「错误」两项，每项有 ID 和文本 |
-| `answer` | 字符串 | 必须是其中一个选项的 ID |
+| `answer` | 字符串 | 有选项时必须是选项 ID，填空题是 1～64 字符的单行短值，保留前导零 |
 | `explanation` | 字符串 | 解析 |
 | `kp_id` | 字符串 | 知识点 ID |
 | `source_ref` | 整数 | 依据的资料片段序号 |

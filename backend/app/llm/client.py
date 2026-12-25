@@ -83,6 +83,55 @@ def _usage(message, record):
         )
 
 
+_QUIZ_FIELDS = {
+    "type", "stem", "options", "id", "text", "answer", "explanation", "kp_id", "source_ref",
+}
+_RULE_FIELDS = {
+    "blank_options": "options", "blank_marker": "stem", "blank_answer": "answer",
+    "duplicate_id": "options", "duplicate_text": "options", "unknown_answer": "answer",
+    "choice_count": "options", "boolean_options": "options", "question_count": "",
+}
+_FIELD_ERRORS = {
+    "missing", "int_type", "string_type", "string_too_short", "literal_error",
+    "list_type", "model_type", "greater_than_equal", "blank_parts",
+}
+
+
+def quiz_issues(exc):
+    """只返回固定错误码与白名单路径，不记录模型值、异常消息或任意键名。"""
+    issues = []
+    for err in exc.errors(include_input=False, include_context=False, include_url=False)[:8]:
+        code = err["type"]
+        path = "questions"
+        for part in err["loc"]:
+            if isinstance(part, int):
+                path += f"[{part}]"
+            elif part in _QUIZ_FIELDS:
+                path += "." + part
+        if _RULE_FIELDS.get(code):
+            path += "." + _RULE_FIELDS[code]
+        if code not in _FIELD_ERRORS and code not in _RULE_FIELDS:
+            code = "invalid"
+        issues.append({"path": path, "code": code})
+    return issues
+
+
+def _quiz_feedback(exc):
+    # Never repeat the failed completion, its input values or exception message.
+    if isinstance(exc, ValidationError):
+        issues = quiz_issues(exc)
+        hints = ", ".join(f"{e['path']} ({e['code']})" for e in issues)
+        if any(e["code"].startswith("blank_") for e in issues):
+            hints += "。填空 stem 仅含 before 和 after 两段文字，不写占位符，options 为空数组，答案为单行短字符串"
+    elif isinstance(exc, json.JSONDecodeError):
+        hints = "请输出可解析的完整 JSON 对象"
+    elif isinstance(exc, OutputError):
+        hints = "逐题复核题型与数量、实际讲义、代码和资料编号的对应关系"
+    else:
+        return ""
+    return f"上次试卷未通过校验（数组从 0 编号）：{hints}。请按原要求重新生成完整试卷。"
+
+
 class ModelClient:
     """注入底层聊天模型。结构化调用可指定 Pydantic 输出类型。"""
 
@@ -131,6 +180,8 @@ class ModelClient:
             record["status"] = "ok"
         except Exception as exc:
             record.update(status="error", error_code=type(exc).__name__)
+            if self.role == "examiner" and isinstance(exc, ValidationError):
+                record["validation_issues"] = quiz_issues(exc)
             raise
         finally:
             record["duration_ms"] = round((perf_counter() - start) * 1000, 2)
@@ -217,3 +268,5 @@ class ModelClient:
                 if attempt == 2 or not _retryable(exc):
                     raise
                 self._retry_notice(exc)
+                if self.role == "examiner" and root and (hint := _quiz_feedback(exc)):
+                    prompt = [SystemMessage(content=instruction + hint), *messages]

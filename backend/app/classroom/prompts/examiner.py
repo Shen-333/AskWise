@@ -15,8 +15,13 @@ def examiner_prompt(points, confusion, sources, types=None, *, lessons=None):
         )
     if types and "fill_blank" in types:
         rule += (
-            "fill_blank 只填一处，用三个下划线 ___ 标记，options 必须是空数组，answer 为唯一可确定的短字符串。"
-            "题干限定答案形式，字符串引号放在空外。只填一个短值，如学号或下标，不填整个列表、字典或表达式。列表插入必须保留两个参数，如 items.insert(___, '桃')，追加用 append。例如仅填列表下标数字，不接受任意表达式。"
+            '仅 fill_blank 的 stem 是对象，形如 {"before":"题目说明和空前代码","after":"空后代码"}。'
+            "程序会在两个字符串之间插入唯一的空。两段都不要写占位符、下划线、空格提示或标准答案。"
+            "例如要考读取列表元素的非负下标，before 可以以 items[ 结尾，after 以 ] 开头。"
+            "目标元素和初始列表必须写清。插入操作需要位置和值两个参数。"
+            "字符串引号放在空外。options 必须是空数组，answer 是唯一短字符串，"
+            "只填一个学号、非负下标等短值，不能是整个列表、字典或表达式。"
+            "其他题型的 stem 仍是完整的题干字符串。"
         )
     context = {
         "已讲知识点": points,

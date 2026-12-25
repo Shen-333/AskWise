@@ -109,3 +109,24 @@ def test_shared_quiz(n):
     assert grade_answers(questions, {})["score"] == 0
     with pytest.raises(ValueError):
         teaching_quiz(frozenset({"kp2"}))
+
+
+@pytest.mark.parametrize("parts", [
+    {"before": "___", "after": "测试"},
+    {"before": "空_", "after": "值"},
+    {"before": "", "after": " "},
+    {"before": 1, "after": "]"},
+    {"before": "题目", "after": "", "answer": "私有"},
+])
+def test_invalid_blank_parts(parts):
+    with pytest.raises(ValueError):
+        QuizQuestion.model_validate(dict(blank(), stem=parts))
+
+
+def test_split_blank_preserves_leading_zero_and_string_contract():
+    q = QuizQuestion.model_validate(dict(blank(), stem={"before": '学号 "', "after": '"'}))
+    assert q.model_dump()["stem"] == '学号 "___"'
+    assert q.answer == "002"
+    with pytest.raises(ValueError):
+        QuizQuestion.model_validate(dict(blank(), type="single_choice",
+                                         stem={"before": "问题", "after": ""}))

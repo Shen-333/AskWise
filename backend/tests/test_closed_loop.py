@@ -89,3 +89,11 @@ async def test_resume_failure_retries_and_rerun(tmp_path, monkeypatch):
     assert await loop.collect(path, config, None, lambda b: pytest.fail()) == rows
     assert calls == before
     assert "recent_messages" not in json.dumps(rows)
+
+
+def test_581_uses_separate_archives():
+    paths = [path for path, _ in loop.BATCHES.values()]
+    assert len(set(paths)) == 3
+    assert loop.BATCHES["baseline"] == (loop.ARCHIVE, 10)
+    assert loop.BATCHES["diagnosis"][1] == 3
+    assert loop.BATCHES["retest"][1] == 10

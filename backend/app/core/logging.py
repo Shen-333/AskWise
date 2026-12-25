@@ -52,6 +52,7 @@ _FIELDS = (
     "max_score",
     "error_code",
     "error_location",
+    "validation_issues",
 )
 
 

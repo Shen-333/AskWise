@@ -96,7 +96,13 @@ async def test_full_lesson(mode):
     assert budget.used == {"chat":17, "embedding":11}
     assert len(model.exam["实际讲义"]) == 5
     assert "未解问题" not in str(model.exam)
-    assert len(set(model.prompts)) == (1 if mode == "single" else 3)
+    # Compare first-attempt role prompts separately from the corrective retry.
+    assert len(set(model.prompts[:-1])) == (1 if mode == "single" else 3)
+    if mode == "multi":
+        assert model.prompts[-1].startswith(model.prompts[-2])
+        assert "完整 JSON 对象" in model.prompts[-1]
+    else:
+        assert model.prompts[-1] == model.prompts[-2]
     assert all(e["session_id"] == row["id"] for e in row["events"])
 
 

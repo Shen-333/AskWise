@@ -1,0 +1,309 @@
+{
+  "config": {
+    "version": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+    "model": "deepseek-flash",
+    "embedding": "qwen3.7-text-embedding-flash",
+    "temperature": 0,
+    "fingerprint": "1b8ad2b7722ca1bf6b6ab06962f6bde790acf5c07e8b4613976e13852f8cc5d9",
+    "rounds": 3,
+    "cap": {
+      "chat": 10,
+      "embedding": 5
+    },
+    "timeout_s": 360,
+    "steps": [
+      "L1",
+      "Q1",
+      "L2",
+      "quiz",
+      "submit",
+      "review"
+    ],
+    "question": "Q1",
+    "batch": "diagnosis"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "id": "1052fce092f3408eb6b139d6432b5189",
+      "started": "2026-12-25T22:27:50.183086+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 2818.38
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1250.45
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1520.54
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 3908.9
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 2.59
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.28
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError",
+          "attempt": 1,
+          "fields": [
+            {
+              "path": "questions[0].stem",
+              "code": "blank_marker"
+            }
+          ]
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError",
+          "attempt": 2,
+          "fields": [
+            {
+              "path": "questions[0].stem",
+              "code": "blank_marker"
+            }
+          ]
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError",
+          "attempt": null,
+          "fields": []
+        }
+      ],
+      "ms": 9501.14,
+      "chat_in": 6561,
+      "chat_out": 1695,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:27:59.689686+08:00"
+    },
+    {
+      "round": 2,
+      "id": "cd3b717f497149b48986da479e8cab61",
+      "started": "2026-12-25T22:27:59.697686+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1786.57
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1096.7
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1450.11
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 4025.22
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 3.16
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.31
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError",
+          "attempt": 1,
+          "fields": [
+            {
+              "path": "questions[0].stem",
+              "code": "blank_marker"
+            }
+          ]
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError",
+          "attempt": 2,
+          "fields": [
+            {
+              "path": "questions[0].stem",
+              "code": "blank_marker"
+            }
+          ]
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError",
+          "attempt": null,
+          "fields": []
+        }
+      ],
+      "ms": 8362.07,
+      "chat_in": 6302,
+      "chat_out": 1732,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:28:08.065645+08:00"
+    },
+    {
+      "round": 3,
+      "id": "8c804109d0084eb6866612cd8e0580f6",
+      "started": "2026-12-25T22:28:08.073720+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1846.15
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1143.79
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1480.66
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 5017.5
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 2.56
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.3
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError",
+          "attempt": 1,
+          "fields": [
+            {
+              "path": "questions[0].stem",
+              "code": "blank_marker"
+            }
+          ]
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError",
+          "attempt": 2,
+          "fields": [
+            {
+              "path": "questions[0].stem",
+              "code": "blank_marker"
+            }
+          ]
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError",
+          "attempt": null,
+          "fields": []
+        }
+      ],
+      "ms": 9490.96,
+      "chat_in": 6535,
+      "chat_out": 1766,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:28:17.571790+08:00"
+    }
+  ]
+}

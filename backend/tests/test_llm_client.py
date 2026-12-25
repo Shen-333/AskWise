@@ -151,3 +151,41 @@ async def test_transport_error_retry():
     model = Fake([httpx.ReadError("interrupted")], ["恢复"])
     assert await collect(model) == ["恢复"]
     assert model.calls == 2
+
+
+async def test_quiz_diagnostics_are_safe(caplog):
+    from app.core.logging import event_data
+    from pydantic import ValidationError
+
+    questions = json.loads(QUIZ_JSON)
+    questions[0]["source_ref"] = "PRIVATE_FIELD"
+    questions[1]["answer"] = "PRIVATE_ANSWER"
+    model = AsyncMock(model_name="test")
+    model.ainvoke.return_value = AIMessage(content=json.dumps({"questions": questions}))
+    with caplog.at_level(logging.INFO, logger="app.llm.client"), pytest.raises(ValidationError):
+        await ModelClient(model, "examiner", 900, schema=QuizOutput).ainvoke(PROMPT)
+    calls = [event_data(r) for r in caplog.records if getattr(r, "event", "") == "model_call"]
+    assert [r["attempt"] for r in calls] == [1, 2]
+    assert calls[0]["validation_issues"] == [
+        {"path": "questions[0].source_ref", "code": "int_type"},
+        {"path": "questions[1].answer", "code": "unknown_answer"},
+    ]
+    assert "PRIVATE" not in json.dumps(calls)
+
+
+@pytest.mark.parametrize("bad_stem", ["缺空", "____", "___ 或 ___", {"before": "只有一段"}])
+async def test_blank_retry_corrects_only_with_safe_fields(bad_stem):
+    questions = json.loads(QUIZ_JSON)
+    questions[0].update(type="fill_blank", options=[], answer="1", stem=bad_stem,
+                        explanation="PRIVATE_REPLY")
+    bad = AIMessage(content=json.dumps({"questions": questions}))
+    questions[0].update(stem={"before": "读取第二项 items[", "after": "]"}, explanation="下标为一")
+    model = AsyncMock()
+    model.ainvoke.side_effect = [bad, AIMessage(content=json.dumps({"questions": questions}))]
+    reply = await ModelClient(model, "examiner", 900, schema=QuizOutput).ainvoke(PROMPT)
+    assert json.loads(reply.content)[0]["stem"] == "读取第二项 items[___]"
+    first, retry = [c.args[0] for c in model.ainvoke.await_args_list]
+    assert "questions[0].stem" not in first[0].content
+    assert "questions[0].stem" in retry[0].content and "before" in retry[0].content
+    assert "PRIVATE_REPLY" not in str(retry)
+    assert first[1:] == retry[1:] == PROMPT
