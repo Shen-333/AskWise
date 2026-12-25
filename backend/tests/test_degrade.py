@@ -174,3 +174,21 @@ async def test_short_quiz(pg_room, failure, caplog):
     assert saved["total"] == saved["score"] == 1
     await return_to_lesson(r.graph, r.sid, str(detail.quiz.id))
     assert (await r.act("continue")).progress.next_segment == 3
+
+
+
+async def test_search_timeout_fallbacks(pg_room, monkeypatch):
+    async def timed_out(self, **kwargs):
+        raise TimeoutError()
+
+    monkeypatch.setattr(Room, "search", timed_out)
+    room = Room(pg_room, None)
+    assert (await room.act("start")).messages[-1].origin == "preset"
+    msg = (await room.act("ask")).messages[-1]
+    assert msg.origin == "error" and "稍后再试" in msg.content
+    assert room.state["stage"] == "AWAITING_ACTION"
+    paper = (await room.act("quiz")).quiz
+    assert paper.origin == "preset" and room.state["stage"] == "QUIZZING"
+    assert all(bot.call_count == 0 for bot in room.bots.values())
+    snap = await apply_submission(room.graph, room.sid, dict(request_id=uuid4().hex, answers={}))
+    assert snap.values["stage"] == "REVIEW"

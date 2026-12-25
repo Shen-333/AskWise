@@ -267,3 +267,13 @@ def test_checkpoint_failure(logfile):
     assert rows[1]["error_code"] == "RuntimeError"
     assert rows[-1]["status"] == "failed"
     assert "private" not in logfile.read_text(encoding="utf8")
+
+
+def test_query_embedding_timeout(fake_cloud):
+    from app.rag.retriever import retrieve
+    from uuid import uuid4
+
+    fake_cloud.side_effect = TimeoutError()
+    with pytest.raises(TimeoutError):
+        retrieve("模拟问题", uuid4(), uuid4(), ["kp1"], collection=Mock())
+    assert 0 < fake_cloud.call_args.kwargs["request_timeout"] <= 30

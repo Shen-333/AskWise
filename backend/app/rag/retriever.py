@@ -11,6 +11,13 @@ from app.rag.embeddings import embed, embed_batches
 
 logger = logging.getLogger(__name__)
 MAX_DISTANCE = 0.5
+# 单次课堂查询含索引加载、向量请求和本地搜索。教材批量入库沿用 SDK 默认值。
+RETRIEVAL_TIMEOUT = 10
+QUERY_TIMEOUT = 8
+
+
+def _embed_query(texts):
+    return embed(texts, request_timeout=QUERY_TIMEOUT)
 
 
 @dataclass(frozen=True)
@@ -40,7 +47,7 @@ def _kp_uuid(course: UUID, value: str | UUID) -> str:
 
 
 def retrieve(
-    query, course_id, version_id, kp_ids, top_k=4, *, collection=None, embed_fn=embed
+    query, course_id, version_id, kp_ids, top_k=4, *, collection=None, embed_fn=_embed_query
 ) -> list[Hit]:
     """课程和版本使用数据库 UUID。空范围不调用云端，服务错误向上抛出。"""
     start = perf_counter()
@@ -116,4 +123,6 @@ def retrieve(
 
 async def aretrieve(*args, **kwargs) -> list[Hit]:
     """LangGraph 异步节点入口，避免阻塞事件循环。"""
-    return await asyncio.to_thread(retrieve, *args, **kwargs)
+    # 取消等待不能中断已经启动的同步线程，因此向量请求也单独设限。
+    async with asyncio.timeout(RETRIEVAL_TIMEOUT):
+        return await asyncio.to_thread(retrieve, *args, **kwargs)

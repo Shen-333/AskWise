@@ -209,6 +209,21 @@ def check_list_question(q, lessons=None):
         raise OutputError("选项与列表修改结果不一致")
 
 
+BRANCH = re.compile(r"(?<![a-zA-Z0-9_])(?:if|elif|else)(?![a-zA-Z0-9_])")
+
+
+def check_teaching_scope(q: QuizQuestion, lessons: dict[str, str] | None):
+    # 只检查新生成试卷，已有试卷和学生作答继续按原字符串规则判分。
+    if q.type == "fill_blank" and q.answer.strip().startswith(("[", "{", "(")):
+        raise OutputError("填空应为唯一短值，不能要求填写整个容器或表达式")
+    if lessons is None:
+        return
+    lesson = lessons.get(q.kp_id, "")
+    text = "\n".join([q.stem, *(o.text for o in q.options), q.explanation])
+    if set(BRANCH.findall(text)) - set(BRANCH.findall(lesson)):
+        raise ScopeError("条件分支未在本讲中介绍")
+
+
 def validate_quiz(
     quiz: QuizOutput,
     taught: set[str],
@@ -236,6 +251,7 @@ def validate_quiz(
         if len({re.sub(r"\s+", "", q.stem) for q in quiz.root}) != len(draft):
             raise OutputError("重复题干")
         for q in quiz.root:
+            check_teaching_scope(q, lessons)
             check_code(
                 q.stem.replace("___", q.answer) if q.type == "fill_blank" else q.stem
             )

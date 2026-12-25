@@ -8,7 +8,7 @@ from time import perf_counter
 logger = logging.getLogger(__name__)
 
 
-def embed(texts):
+def embed(texts, *, request_timeout=None):
     import dashscope
 
     from app.config import settings
@@ -31,6 +31,7 @@ def embed(texts):
             dimension=1024,
             workspace=settings.dashscope_workspace_id or None,
             api_key=settings.dashscope_api_key,
+            **({"request_timeout": request_timeout} if request_timeout is not None else {}),
         )
         if response.status_code != 200:
             raise RuntimeError(
