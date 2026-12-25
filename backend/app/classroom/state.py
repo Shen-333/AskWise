@@ -50,6 +50,7 @@ class ClassroomState(TypedDict, total=False):
     recent_messages: list[AnyMessage]
 
     # 生成与保存测验：操作 ID、校验通过的题目数据、入库后的测验 ID
+    returned_quiz_id: str
     quiz_op_id: str
     quiz_origin: str
     quiz_error: str | None

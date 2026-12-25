@@ -134,6 +134,21 @@ function read(id: string) {
     throw Error("无权访问该课堂");
   return r;
 }
+function remember(r: Room) {
+  if (!r.quiz || !r.submission) return;
+  const { score, total } = r.submission;
+  r.records ??= {};
+  if (r.records[r.quiz.id]) return;
+  r.records[r.quiz.id] = {
+    quiz: r.quiz,
+    submission: {
+      score,
+      total,
+      answers: r.submission.answers ?? r.draft_answers,
+    },
+  };
+  (r.history ??= []).push({ quiz_id: r.quiz.id, score, total });
+}
 function persist(r: Room) {
   r.session.updated_at = new Date().toISOString();
   localStorage.setItem(key(), JSON.stringify(r));
@@ -228,11 +243,19 @@ export const mock = {
         : sections)[Number(kp.slice(2)) - 1].trim(),
     };
   },
-  async draft(id: string, answers: Answers) {
+  async review(id: string, q: string) {
+    const r = read(id);
+    remember(r);
+    const record = r.records?.[q];
+    if (!record) throw Error("无权访问该测验");
+    return record;
+  },
+  async draft(id: string, answers: Answers, quizId?: string) {
     await wait();
     if (fault("draft")) throw Error("草稿保存失败");
     const r = read(id);
-    if (!r.quiz || r.submission) throw Error("当前无法保存");
+    if (!r.quiz || r.submission || (quizId && quizId !== r.quiz.id))
+      throw Error("当前无法保存");
     for (const [qid, value] of Object.entries(answers)) {
       const q = r.quiz.questions.find((item) => item.id === qid);
       if (
@@ -246,7 +269,14 @@ export const mock = {
     r.draft_answers = answers;
     persist(r);
   },
-  async action(id: string, action: Action, text = "") {
+  async action(
+    id: string,
+    action: Action,
+    text = "",
+    _answers?: Answers,
+    _key?: string,
+    quizId?: string,
+  ) {
     const r = read(id);
     if (running.has(id) || r.session.status === "ended")
       throw Error("当前不能操作");
@@ -292,7 +322,18 @@ export const mock = {
           data: { message_id: mid, role, citations, kp_id },
         });
       };
-      if (action === "start" || action === "continue") {
+      if (
+        action === "resume" &&
+        r.quiz &&
+        r.submission &&
+        r.quiz.id === quizId
+      ) {
+        remember(r);
+        r.quiz = null;
+        r.submission = null;
+        r.draft_answers = {};
+        r.session.display_stage = "等待学生动作";
+      } else if (action === "start" || action === "continue") {
         if (n >= 5 || r.quiz || (action === "start" && n))
           throw Error("不能继续讲解");
         const kp = "kp" + (n + 1);
@@ -347,9 +388,17 @@ export const mock = {
           q.explanation = item.explanation;
           if (q.answer === r.draft_answers[q.id]?.trim()) score++;
         }
-        r.submission = { score, total: r.quiz.questions.length };
+        r.submission = {
+          score,
+          total: r.quiz.questions.length,
+          answers: r.draft_answers,
+        };
+        remember(r);
         r.session.display_stage = "回顾中";
-      } else if (action === "end" && r.submission) {
+      } else if (
+        action === "end" &&
+        (r.submission || (!r.quiz && r.history?.length))
+      ) {
         r.session.status = "ended";
         r.session.display_stage = "已结束";
       } else throw Error("当前阶段不能执行此操作");

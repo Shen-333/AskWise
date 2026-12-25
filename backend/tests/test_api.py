@@ -567,6 +567,32 @@ def test_http_restart_at_both_interrupts(pg_room, pg_run):
         review = await refresh()
         assert review["submission"]["id"] == result["submission_id"]
         assert await refresh() == review
+        app = build_app(pg_room.engine, ORIGIN, 1, graph_factory=factory)
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app),
+                base_url=ORIGIN,
+                headers={"origin": ORIGIN},
+            ) as client,
+        ):
+            assert (
+                await client.post(
+                    "/api/auth/login", json=dict(username="resume", password=password)
+                )
+            ).status_code == 204
+            assert (
+                await client.post(path + "/quizzes/" + paper["quiz"]["id"] + "/return")
+            ).status_code == 204
+            restored = await refresh()
+            assert (
+                restored["quiz"] is None and restored["progress"] == first["progress"]
+            )
+            assert len(restored["history"]) == 1
+            async with pg_room.open() as (graph, _, _):
+                result = await apply_action(graph, pg_room.sid, {"type": "continue"})
+                assert result.values["next_segment"] == 3
+            assert (await client.post(path + "/end")).status_code == 204
 
     pg_run(run())
 
@@ -599,3 +625,63 @@ def test_detail_before_first_checkpoint(students, pg_room, monkeypatch):
     finally:
         release = True
     wait_op(pg_room, sid)
+
+
+def test_return_and_repeat(students, pg_room):
+    other, c, _, base = students
+    sid = c.post(base).json()["session_id"]
+    wait_op(pg_room, sid)
+    path = ROOMS + sid
+
+    def read():
+        return c.get(path).json()
+
+    def act(action, **kw):
+        key = uuid4().hex
+        r = c.post(path + "/actions", json=dict(action=action, request_id=key, **kw))
+        assert r.status_code == 202, r.text
+        wait_op(pg_room, sid, key)
+        return read()
+
+    first = act("quiz")["quiz"]["id"]
+    old = act("submit", answers={}, quiz_id=first)
+    url = path + "/quizzes/" + first
+    error(other.get(url), 403, "forbidden")
+    error(other.post(url + "/return"), 403, "forbidden")
+    assert c.post(url + "/return").status_code == 204
+    returned = read()
+    assert returned["quiz"] is None and returned["submission"] is None
+    assert (
+        returned["progress"] == old["progress"]
+        and returned["messages"] == old["messages"]
+    )
+    assert returned["suggestions"]
+    act("ask", text="为什么？")
+    assert act("continue")["progress"]["next_segment"] == 3
+    second = act("quiz")["quiz"]["id"]
+    assert second != first
+    assert c.post(url + "/return").status_code == 204
+    assert read()["quiz"]["id"] == second
+    assert c.get(url).json()["submission"] == old["submission"]
+    error(c.get(path + "/quizzes/" + second), 403, "forbidden")
+    error(
+        c.put(path + "/draft", json=dict(quiz_id=first, answers={})),
+        409,
+        "stage_not_allowed",
+    )
+    error(
+        c.post(
+            path + "/actions",
+            json=dict(action="submit", request_id="stale", quiz_id=first, answers={}),
+        ),
+        409,
+        "stage_not_allowed",
+    )
+    assert (
+        c.put(path + "/draft", json=dict(quiz_id=second, answers={})).status_code == 204
+    )
+    final = act("submit", answers={}, quiz_id=second)
+    assert [h["quiz_id"] for h in final["history"]] == [first, second]
+    assert c.post(path + "/end").status_code == 204
+    assert c.get(url).json()["quiz"] == old["quiz"]
+    error(c.post(url + "/return"), 409, "stage_not_allowed")

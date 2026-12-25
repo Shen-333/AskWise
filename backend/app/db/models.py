@@ -212,12 +212,19 @@ class MessageCitation(Base):
 
 class Quiz(CreatedMixin, Base):
     __tablename__ = "quizzes"
-    __table_args__ = (UniqueConstraint("id", "session_id", name="uq_quiz_session"),)
+    __table_args__ = (
+        UniqueConstraint("id", "session_id", name="uq_quiz_session"),
+        Index(
+            "one_current_quiz",
+            "session_id",
+            unique=True,
+            postgresql_where=text("returned_at IS NULL"),
+        ),
+    )
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    session_id: Mapped[UUID] = mapped_column(
-        ForeignKey("classroom_sessions.id"), unique=True
-    )
+    session_id: Mapped[UUID] = mapped_column(ForeignKey("classroom_sessions.id"))
     # 来自检查点中的 quiz_op_id，重放时沿用原值。
     op_id: Mapped[str] = mapped_column(unique=True)
     origin: Mapped[str]

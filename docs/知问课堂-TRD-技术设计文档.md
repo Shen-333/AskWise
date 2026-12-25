@@ -366,7 +366,7 @@ col.query(
 | `classroom_sessions` | `id`、`user_id`、`course_id`、`version_id`、`status`、`draft_answers`、`ended_at`、`created_at` | 每个学生每门课只能有一个未结束的课堂，见 8.2 |
 | `classroom_messages` | `id`、`session_id`、`seq`、`role`、`message_key`、`content`、`origin`、`created_at` | 同一课堂内 `seq` 唯一、`message_key` 唯一 |
 | `message_citations` | `message_id`、`marker`、`chunk_id` | 同一消息内 `marker` 唯一 |
-| `quizzes` | `id`、`session_id`、`op_id`、`origin`、`created_at` | `op_id` 唯一，`session_id` 唯一 |
+| `quizzes` | `id`、`session_id`、`op_id`、`origin`、`created_at`、`returned_at` | `op_id` 唯一，按 `session_id` 对 `returned_at IS NULL` 建部分唯一索引，保留历次试卷 |
 | `questions` | `id`、`quiz_id`、`seq`、`type`、`stem`、`options`、`answer`、`explanation`、`kp_id`、`chunk_id`、`origin` | 同一测验内 `seq` 唯一 |
 | `submissions` | `id`、`quiz_id`、`session_id`、`user_id`、`op_id`、`answers`、`score`、`total`、`result`、`created_at` | `op_id` 唯一，`quiz_id` 唯一 |
 | `classroom_operations` | `id`、`session_id`、`request_id`、`action`、`status`、`created_at` | 同一课堂内 `request_id` 唯一 |
@@ -477,7 +477,9 @@ v2 正常卷按已讲数取 3、4、5、5、5 题，其中判断题依次为 1�
 ### 9.3 保存草稿与结束课堂
 
 - 草稿接口只在 `QUIZZING` 阶段可用，把作答写入 `classroom_sessions.draft_answers`，用于刷新后恢复已选答案。判分以交卷请求里的作答为准。
-- 结束课堂只在 `REVIEW` 阶段可用，把 `status` 改为 `ended` 并记录时间。这一步不经过状态图。
+- POST /api/sessions/{id}/quizzes/{quiz_id}/return 校验课堂归属、空闲状态及本人提交。通过 aupdate_state 沿 lecture 的出边恢复 await_action，不调用讲师，清除本轮判分字段，保留 returned_quiz_id。记录 returned_at 后释放当前卷位置。已返回的旧卷请求不影响新卷。
+- 详情 history 按交卷顺序提供分数与试卷 ID。GET /api/sessions/{id}/quizzes/{quiz_id} 只读取该课堂本人已交卷的题面和判分。当前卷与历史分离。草稿与交卷携带 quiz_id，第一轮兼容旧客户端，后续轮次强制核对。
+- 有成绩后可在 REVIEW 或返回后的等待动作阶段结束。不得在新卷答题中结束。写入 ended 和结束时间，不推进状态图。
 
 ## 10. 身份与权限
 

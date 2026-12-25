@@ -232,3 +232,37 @@ async def retry_pending_node(
     }:
         raise ActionRejectedError("没有可重试节点")
     return await _run(graph, session_id, None, on_update, on_event)
+
+
+async def return_to_lesson(graph: CompiledStateGraph, sid: str, quiz_id: str):
+    """从已完成的图恢复到等待动作，兼容旧版 REVIEW 检查点。"""
+    snap = await read_snapshot(graph, sid)
+    state = snap.values
+    if state.get("stage") == "REVIEW" and state.get("quiz_id") == quiz_id:
+        # 采用讲解完成后的出边，不重跑讲师。保留已讲范围、摘要及消息。
+        await graph.aupdate_state(
+            thread_config(sid),
+            dict(
+                stage="AWAITING_ACTION",
+                quiz_id="",
+                quiz_origin="",
+                quiz_op_id="",
+                quiz_error=None,
+                quiz_draft=[],
+                submission_id="",
+                submission_request_id="",
+                submitted_answers={},
+                grading_result={},
+                returned_quiz_id=quiz_id,
+            ),
+            as_node="lecture",
+        )
+        snap = await read_snapshot(graph, sid)
+    if (
+        snap.values.get("returned_quiz_id") != quiz_id
+        or snap.values.get("stage") != "AWAITING_ACTION"
+        or snap.next != ("await_action",)
+    ):
+        raise ActionRejectedError("当前不能返回课堂")
+    if not pending_interrupts(snap):
+        await _run(graph, sid, None)

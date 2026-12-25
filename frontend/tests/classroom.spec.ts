@@ -298,3 +298,37 @@ for (const n of [1, 2, 3, 4, 5]) {
     await fits(p);
   });
 }
+
+test("原课堂多轮测验、草稿隔离和最后一讲返回", async ({ page: p }) => {
+  p.on("dialog", (d) => d.accept());
+  await enter(p);
+  const original = p.url();
+  const click = (label: string) => button(p, label).click();
+  await click("开始测验");
+  await click("交卷");
+  await expect(p.locator(".result")).toContainText("0/3");
+  await snap(p, "return-review");
+  await click("返回课堂");
+  await expect(button(p, "继续讲解")).toBeEnabled();
+  await p.reload();
+  await p.locator(".suggestions button").first().click();
+  await expect(p.locator(".assistant")).toHaveCount(1);
+  for (let i = 2; i <= 5; i++) await click("继续讲解");
+  await click("开始测验");
+  await p.locator(".blank").fill("002");
+  await expect(p.locator(".saving")).toContainText("已保存");
+  const history = p.getByLabel("测验记录");
+  await history.selectOption({ index: 1 });
+  await expect(p.locator(".result")).toContainText("0/3");
+  await click("关闭记录");
+  await expect(p.locator(".blank")).toHaveValue("002");
+  await click("交卷");
+  await expect(history.locator("option")).toHaveCount(3);
+  await click("返回课堂");
+  await expect(button(p, "继续讲解")).toBeDisabled();
+  await expect(button(p, "开始测验")).toBeEnabled();
+  await expect(p).toHaveURL(original);
+  await snap(p, "return-lessons");
+  await click("结束课堂");
+  await expect(p.getByText("返回课程入口")).toBeVisible();
+});

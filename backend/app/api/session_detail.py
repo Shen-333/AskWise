@@ -103,7 +103,20 @@ class Result(BaseModel):
     wrong_kps: list[str]
 
 
+class Attempt(BaseModel):
+    quiz_id: UUID
+    score: int
+    total: int
+    created_at: datetime
+
+
+class Review(BaseModel):
+    quiz: Paper
+    submission: Result
+
+
 class SessionDetail(BaseModel):
+    history: list[Attempt]
     session: SessionInfo
     operation: OperationInfo | None
     messages: list[Message]
@@ -192,6 +205,17 @@ def _paper(db, quiz, submission):
     return Paper(id=quiz.id, origin=quiz.origin, questions=questions)
 
 
+def _result(saved):
+    return Result(
+        id=saved.id,
+        score=saved.score,
+        total=saved.total,
+        answers=saved.answers,
+        wrong_question_ids=saved.result["wrong_question_ids"],
+        wrong_kps=saved.result["wrong_kps"],
+    )
+
+
 def assemble(engine, sid, owner, state):
     with Session(engine) as db, db.begin():
         room = db.scalar(
@@ -223,7 +247,9 @@ def assemble(engine, sid, owner, state):
         messages, updated = _history(db, room, topics)
         if latest:
             updated = max(updated, latest.created_at)
-        quiz = db.scalar(select(Quiz).where(Quiz.session_id == sid))
+        quiz = db.scalar(
+            select(Quiz).where(Quiz.session_id == sid, Quiz.returned_at.is_(None))
+        )
         paper = result = None
         draft = {}
         if quiz:
@@ -238,14 +264,7 @@ def assemble(engine, sid, owner, state):
             updated = max(updated, quiz.created_at)
             if saved:
                 updated = max(updated, saved.created_at)
-                result = Result(
-                    id=saved.id,
-                    score=saved.score,
-                    total=saved.total,
-                    answers=saved.answers,
-                    wrong_question_ids=saved.result["wrong_question_ids"],
-                    wrong_kps=saved.result["wrong_kps"],
-                )
+                result = _result(saved)
             elif (
                 room.status == "active"
                 and state.get("stage") == "QUIZZING"
@@ -268,7 +287,26 @@ def assemble(engine, sid, owner, state):
         prompts = []
         if display == "等待学生动作" and slug == "python-list-dict" and version == "v2":
             prompts = _prompts().get(taught[-1], [])
+        history = [
+            Attempt(
+                quiz_id=row.quiz_id,
+                score=row.score,
+                total=row.total,
+                created_at=row.created_at,
+            )
+            for row in db.execute(
+                select(
+                    Submission.quiz_id,
+                    Submission.score,
+                    Submission.total,
+                    Submission.created_at,
+                )
+                .where(Submission.session_id == sid, Submission.user_id == owner)
+                .order_by(Submission.created_at)
+            )
+        ]
         return SessionDetail(
+            history=history,
             session=SessionInfo(
                 id=sid,
                 course_id=room.course_id,
@@ -298,3 +336,19 @@ def assemble(engine, sid, owner, state):
             draft_answers=draft,
             suggestions=prompts,
         )
+
+
+def review(db, room, quiz_id):
+    row = db.execute(
+        select(Quiz, Submission)
+        .join(Submission, Submission.quiz_id == Quiz.id)
+        .where(
+            Quiz.id == quiz_id,
+            Quiz.session_id == room.id,
+            Submission.user_id == room.user_id,
+        )
+    ).one_or_none()
+    if not row:
+        raise ApiError("forbidden")
+    quiz, saved = row
+    return Review(quiz=_paper(db, quiz, saved), submission=_result(saved))

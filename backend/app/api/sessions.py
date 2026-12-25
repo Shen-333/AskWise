@@ -13,9 +13,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.auth import CurrentUser, Database, require_owned_session
-from app.api.session_detail import SessionDetail, assemble
+from app.api.session_detail import Review, SessionDetail, assemble, review
 from app.classroom.operations import Room
-from app.classroom.runner import pending_interrupts, read_snapshot
+from app.classroom.runner import (
+    ActionRejectedError,
+    pending_interrupts,
+    read_snapshot,
+    return_to_lesson,
+)
 from app.core.errors import ApiError
 from app.db.models import (
     ClassroomMessage,
@@ -25,6 +30,7 @@ from app.db.models import (
     DocumentChunk,
     MessageCitation,
     Question,
+    Quiz,
     Submission,
 )
 from app.db.repository import ClassroomRepository
@@ -59,6 +65,7 @@ async def detail(request: Request, room: OwnedSession, db: Database) -> SessionD
 
 
 class Draft(BaseModel):
+    quiz_id: UUID | None = None
     model_config = ConfigDict(extra="forbid")
     answers: dict[str, str]
 
@@ -71,6 +78,10 @@ async def save_draft(request: Request, room: OwnedSession, db: Database, body: D
     async with ops.lock(target.id):
         await to_thread(ops.require_idle, target)
         snap = await _snapshot(ops, target)
+        if (body.quiz_id or snap.values.get("returned_quiz_id")) and str(
+            body.quiz_id
+        ) != snap.values.get("quiz_id"):
+            raise ApiError("stage_not_allowed")
         if snap.values.get("stage") != "QUIZZING" or not pending_interrupts(snap):
             raise ApiError("stage_not_allowed")
         try:
@@ -81,7 +92,7 @@ async def save_draft(request: Request, room: OwnedSession, db: Database, body: D
             raise ApiError("invalid_request") from exc
 
 
-def _end(engine, sid, owner, submission_id):
+def _end(engine, sid, owner, quiz_id):
     with Session(engine) as db, db.begin():
         room = db.scalar(
             select(ClassroomSession)
@@ -94,10 +105,22 @@ def _end(engine, sid, owner, submission_id):
         )
         saved = db.scalar(
             select(Submission.id).where(
-                Submission.session_id == sid, Submission.user_id == owner
+                Submission.session_id == sid,
+                Submission.user_id == owner,
+                Submission.quiz_id == UUID(quiz_id),
             )
         )
-        if not room or not saved or str(saved) != submission_id:
+        if (
+            not room
+            or not saved
+            or db.scalar(
+                select(Quiz.id).where(
+                    Quiz.session_id == sid,
+                    Quiz.returned_at.is_(None),
+                    Quiz.id != UUID(quiz_id),
+                )
+            )
+        ):
             raise ApiError("stage_not_allowed")
         room.status = "ended"
         room.ended_at = datetime.now(UTC)
@@ -112,11 +135,52 @@ async def end(request: Request, room: OwnedSession, db: Database):
     async with ops.lock(target.id):
         await to_thread(ops.require_idle, target)
         snap = await _snapshot(ops, target)
-        if snap.values.get("stage") != "REVIEW":
+        state = snap.values
+        if state.get("stage") == "REVIEW":
+            quiz_id = state.get("quiz_id")
+        elif state.get("stage") == "AWAITING_ACTION" and pending_interrupts(snap):
+            quiz_id = state.get("returned_quiz_id")
+        else:
+            quiz_id = None
+        if not quiz_id:
             raise ApiError("stage_not_allowed")
-        await to_thread(
-            _end, ops.engine, target.id, owner, snap.values.get("submission_id")
-        )
+        await to_thread(_end, ops.engine, target.id, owner, quiz_id)
+
+
+@router.get("/{id}/quizzes/{quiz_id}")
+def history(quiz_id: UUID, room: OwnedSession, db: Database) -> Review:
+    return review(db, room, quiz_id)
+
+
+@router.post("/{id}/quizzes/{quiz_id}/return", status_code=204)
+async def resume(request: Request, quiz_id: UUID, room: OwnedSession, db: Database):
+    target = Room(room.id, room.course_id, room.version_id)
+    owner = room.user_id
+    db.close()
+    ops = request.app.state.operations
+    async with ops.lock(target.id):
+        await to_thread(ops.require_idle, target)
+        with Session(ops.engine) as tx, tx.begin():
+            quiz = tx.scalar(
+                select(Quiz)
+                .join(Submission, Submission.quiz_id == Quiz.id)
+                .where(
+                    Quiz.id == quiz_id,
+                    Quiz.session_id == target.id,
+                    Submission.user_id == owner,
+                )
+                .with_for_update()
+            )
+            if not quiz:
+                raise ApiError("stage_not_allowed")
+            if quiz.returned_at:
+                return
+            async with ops.factory(ops.engine, target) as (graph, _):
+                try:
+                    await return_to_lesson(graph, str(target.id), str(quiz_id))
+                except ActionRejectedError as exc:
+                    raise ApiError("stage_not_allowed") from exc
+            quiz.returned_at = datetime.now(UTC)
 
 
 class Chunk(BaseModel):
@@ -189,6 +253,7 @@ class Advance(Action):
 
 
 class Submit(Action):
+    quiz_id: UUID | None = None
     action: Literal["submit"]
     answers: dict[str, str]
 

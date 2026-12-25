@@ -172,6 +172,12 @@ class Operations:
                 return existing
             async with self.factory(self.engine, room) as (graph, _):
                 snap = await runner.read_snapshot(graph, str(room.id))
+                if action == "submit":
+                    quiz_id = payload.pop("quiz_id", None)
+                    if (quiz_id or snap.values.get("returned_quiz_id")) and str(
+                        quiz_id
+                    ) != snap.values.get("quiz_id"):
+                        raise ApiError("stage_not_allowed")
                 retry = check_action(snap, action, payload)
             oid = uuid4()
             existing = await asyncio.to_thread(
@@ -276,7 +282,11 @@ class Operations:
         ) != tuple(map(str, (room.id, room.course_id, room.version_id))):
             return False
         with Session(self.engine) as db:
-            quiz = db.scalar(select(Quiz).where(Quiz.session_id == room.id))
+            quiz = db.scalar(
+                select(Quiz).where(
+                    Quiz.session_id == room.id, Quiz.returned_at.is_(None)
+                )
+            )
             if snap.next == ("save_quiz",):
                 return quiz is not None and quiz.op_id == state.get("quiz_op_id")
             if (

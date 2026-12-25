@@ -78,30 +78,38 @@ const live = {
     request<{ heading_path: string; content: string }>(
       "chunks/" + chunk + "?session_id=" + id,
     ),
-  draft: (id: string, answers: Answers) =>
-    request<void>("sessions/" + id + "/draft", "PUT", { answers }),
+  review: (id: string, q: string) =>
+    request<import("./types").Review>("sessions/" + id + "/quizzes/" + q),
+  draft: (id: string, answers: Answers, quiz_id?: string) =>
+    request<void>("sessions/" + id + "/draft", "PUT", { answers, quiz_id }),
   action: (
     id: string,
     action: Action,
     text: string,
     answers: Answers,
     request_id: string,
+    quiz_id?: string,
   ) =>
-    action === "end"
-      ? request<void>("sessions/" + id + "/end", "POST")
-      : request<{ operation_id: string }>(
-          "sessions/" + id + "/actions",
+    action === "resume"
+      ? request<void>(
+          "sessions/" + id + "/quizzes/" + quiz_id + "/return",
           "POST",
-          {
-            action,
-            request_id,
-            ...(action === "ask"
-              ? { text }
-              : action === "submit"
-                ? { answers }
-                : {}),
-          },
-        ),
+        )
+      : action === "end"
+        ? request<void>("sessions/" + id + "/end", "POST")
+        : request<{ operation_id: string }>(
+            "sessions/" + id + "/actions",
+            "POST",
+            {
+              action,
+              request_id,
+              ...(action === "ask"
+                ? { text }
+                : action === "submit"
+                  ? { answers, quiz_id }
+                  : {}),
+            },
+          ),
   subscribe(id: string, fn: (e: StreamEvent) => void) {
     const s = new EventSource("/api/sessions/" + id + "/events");
     let closed = false;

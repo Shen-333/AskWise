@@ -300,7 +300,11 @@ class ClassroomRepository:
             if quiz is not None and quiz.session_id != room.id:
                 raise ValueError("出题操作属于其他课堂")
             if quiz is None:
-                if db.scalar(select(Quiz.id).where(Quiz.session_id == room.id)):
+                if db.scalar(
+                    select(Quiz.id).where(
+                        Quiz.session_id == room.id, Quiz.returned_at.is_(None)
+                    )
+                ):
                     raise ValueError("本课堂已存在其他测验")
                 if not state["quiz_draft"]:
                     raise ValueError("测验不能为空")

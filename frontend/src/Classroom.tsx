@@ -20,6 +20,7 @@ import {
   titles,
   type Action,
   type Answers,
+  type Review,
   type Room,
   type Role,
   type StreamEvent,
@@ -37,6 +38,7 @@ const stages = {
   quiz: "出题中",
   submit: "判分中",
   end: "结束中",
+  resume: "正在返回课堂",
 };
 function Speaker({ role }: { role: Role }) {
   const [name, Icon] = roles[role];
@@ -113,7 +115,25 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   const [notice, notify] = useState("");
   const [question, write] = useState("");
   const [source, open] = useState("");
-  const [answers, choose] = useState<Answers>({});
+  const [currentAnswers, choose] = useState<Answers>({});
+  const [past, view] = useState<Review>();
+  const [loadingRecord, loading] = useState(false);
+  const [recordError, recordFail] = useState("");
+  async function loadRecord(q: string) {
+    recordFail("");
+    if (!q) {
+      view(undefined);
+      return;
+    }
+    loading(true);
+    try {
+      view(await api.review(id, q));
+    } catch (e) {
+      recordFail((e as Error).message);
+    } finally {
+      loading(false);
+    }
+  }
   const [saving, save] = useState("");
   const [stream, streaming] = useState<{
     id: string;
@@ -131,6 +151,9 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   const [recovering, recover] = useState(false);
   function show(r: Room) {
     setRoom(r);
+    view(undefined);
+    save("");
+    recordFail("");
     choose(r.submission?.answers ?? r.draft_answers);
     setActive(r.progress.taught_kps.at(-1) ?? "");
     streaming(undefined);
@@ -221,7 +244,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
     text = "",
     quick = false,
     requestId = crypto.randomUUID(),
-    sent = answers,
+    sent = currentAnswers,
   ) {
     if (guard.current) return;
     guard.current = true;
@@ -231,12 +254,12 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
     retry.current = () => run(action, text, quick, crypto.randomUUID(), sent);
     try {
       const current = generation.current;
-      await api.action(id, action, text, sent, requestId);
+      await api.action(id, action, text, sent, requestId, room?.quiz?.id);
       if (current !== generation.current) return;
       if (action === "ask" && !quick) write("");
       if (action === "submit" || action === "quiz")
         panel.current?.scrollTo(0, 0);
-      if (demo || action === "end") {
+      if (demo || action === "end" || action === "resume") {
         show(await api.detail(id));
         unlock();
       } else watch();
@@ -300,7 +323,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
     queue.current = queue.current.then(async () => {
       if (version !== revision.current) return;
       try {
-        await api.draft(id, next);
+        await api.draft(id, next, room?.quiz?.id);
         if (version === revision.current) save("已保存");
       } catch {
         if (version === revision.current) save("保存失败");
@@ -320,7 +343,9 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
         )}
       </p>
     );
-  const { session, progress, messages, quiz, submission } = room;
+  const { session, progress, messages } = room;
+  const { quiz, submission } = past ?? room;
+  const answers = past?.submission.answers ?? currentAnswers;
   const n = progress.taught_kps.length;
   const topics =
     progress.knowledge_points ??
@@ -331,7 +356,8 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   const heading = (kp: string) => topic(kp)?.name ?? kp;
   const total = progress.total_segments;
   const ended = session.status === "ended";
-  const locked = !!busy || saving === "保存中…" || saving === "保存失败";
+  const locked =
+    loadingRecord || !!busy || saving === "保存中…" || saving === "保存失败";
   const missed =
     quiz?.questions.filter((q) => !answers[q.id]?.trim()).length ?? 0;
   const wrong =
@@ -443,14 +469,28 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
             ) : (
               notice && <p>{notice}</p>
             )}
-            {busy ? (
+            {loadingRecord ? (
+              <b>正在读取测验记录…</b>
+            ) : busy ? (
               <b>{stages[busy]}…</b>
             ) : ended ? (
               <a href="/">返回课程入口</a>
+            ) : past ? (
+              <button onClick={() => view(undefined)}>关闭记录</button>
             ) : submission ? (
-              <button disabled={locked} onClick={() => run("end")}>
-                结束课堂
-              </button>
+              <div className="actions">
+                <button
+                  className="primary"
+                  disabled={locked}
+                  onClick={() => run("resume")}
+                >
+                  返回课堂
+                  <ChevronRight />
+                </button>
+                <button disabled={locked} onClick={() => run("end")}>
+                  结束课堂
+                </button>
+              </div>
             ) : quiz ? (
               <b>请在练习区完成测验</b>
             ) : n === 0 && !demo ? (
@@ -509,6 +549,38 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
         </section>
         <aside>
           <div className="panel" ref={panel} inert={!!source}>
+            {!!room.history?.length && (
+              <div className="history">
+                <label>
+                  测验记录
+                  <select
+                    aria-label="测验记录"
+                    disabled={locked}
+                    value={past?.quiz.id ?? ""}
+                    onChange={(e) => void loadRecord(e.target.value)}
+                  >
+                    <option value="">
+                      {loadingRecord
+                        ? "正在读取…"
+                        : room.quiz
+                          ? "当前测验"
+                          : "课堂资料"}
+                    </option>
+                    {room.history.map((h, i) => (
+                      <option key={h.quiz_id} value={h.quiz_id}>
+                        第 {i + 1} 次 · {h.score}/{h.total}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {!past && !ended && !room.quiz && (
+                  <button disabled={locked} onClick={() => run("end")}>
+                    结束课堂
+                  </button>
+                )}
+              </div>
+            )}
+            {recordError && <p role="alert">{recordError}</p>}
             {!quiz ? (
               <>
                 <h3>
@@ -544,7 +616,7 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
             ) : (
               <>
                 <h3>
-                  {submission ? "测验回顾" : "随堂练习"}{" "}
+                  {past ? "历史测验" : submission ? "测验回顾" : "随堂练习"}{" "}
                   <small>
                     {quiz.origin === "preset"
                       ? "预置短卷"

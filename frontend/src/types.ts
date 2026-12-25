@@ -36,8 +36,15 @@ export type Question = {
   chunk_id?: string;
 };
 export type Quiz = { id: string; origin: string; questions: Question[] };
-export type Action = "start" | "continue" | "ask" | "quiz" | "submit" | "end";
+export type Action =
+  "start" | "continue" | "ask" | "quiz" | "submit" | "end" | "resume";
+export type Review = {
+  quiz: Quiz;
+  submission: { score: number; total: number; answers: Answers };
+};
 export type Room = {
+  history?: { quiz_id: string; score: number; total: number }[];
+  records?: Record<string, Review>;
   suggestions?: string[];
   session: {
     id: string;
