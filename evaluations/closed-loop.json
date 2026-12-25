@@ -1,0 +1,785 @@
+{
+  "config": {
+    "version": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+    "model": "deepseek-flash",
+    "embedding": "qwen3.7-text-embedding-flash",
+    "temperature": 0,
+    "fingerprint": "1e1e161003dc3f584b307db14482d0c1ef7ffd8f9a4423dc6fae0e482a13d2fc",
+    "rounds": 10,
+    "cap": {
+      "chat": 10,
+      "embedding": 5
+    },
+    "timeout_s": 360,
+    "steps": [
+      "L1",
+      "Q1",
+      "L2",
+      "quiz",
+      "submit",
+      "review"
+    ],
+    "question": "Q1"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "id": "d98e906d35564aacb47d1e9005a20af5",
+      "started": "2026-12-25T22:17:21.600428+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 2442.95
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1052.58
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1822.01
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 3980.16
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 2.81
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.29
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 9300.8,
+      "chat_in": 6535,
+      "chat_out": 1862,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:17:30.906146+08:00"
+    },
+    {
+      "round": 2,
+      "id": "70496848d442478eb2d4b244d46d185e",
+      "started": "2026-12-25T22:17:30.914162+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1399.42
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1075.07
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1450.87
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 3540.35
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 3.12
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.33
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 7469.16,
+      "chat_in": 6560,
+      "chat_out": 1726,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:17:38.389513+08:00"
+    },
+    {
+      "round": 3,
+      "id": "6326276e91bd44cca4471bd5f96c84a4",
+      "started": "2026-12-25T22:17:38.396935+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1345.76
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1059.19
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1736.47
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 5635.18
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 3.12
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.5
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 9780.22,
+      "chat_in": 6563,
+      "chat_out": 1764,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:17:48.184003+08:00"
+    },
+    {
+      "round": 4,
+      "id": "ae156748825f4f84934d0b2bd430db79",
+      "started": "2026-12-25T22:17:48.194142+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1574.11
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1495.37
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1841.3
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 3868.71
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 4.51
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.35
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 8784.35,
+      "chat_in": 6505,
+      "chat_out": 1768,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:17:56.987435+08:00"
+    },
+    {
+      "round": 5,
+      "id": "c7cc7dc0b3724f179280a8b89df58cee",
+      "started": "2026-12-25T22:17:56.997940+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1669.36
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1502.64
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1629.91
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 3875.25
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 3.22
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.28
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 8680.66,
+      "chat_in": 6522,
+      "chat_out": 1777,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:18:05.688618+08:00"
+    },
+    {
+      "round": 6,
+      "id": "9d872089800a42ac86b3609154543527",
+      "started": "2026-12-25T22:18:05.696610+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1459.25
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1076.1
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1459.94
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "model",
+          "ms": 1884.96
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 3.0
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.28
+        }
+      ],
+      "used": {
+        "chat": 5,
+        "embedding": 4
+      },
+      "fallbacks": [],
+      "errors": [],
+      "issues": [],
+      "ms": 5883.53,
+      "chat_in": 4669,
+      "chat_out": 1226,
+      "vector_in": 101,
+      "size": 4,
+      "score": 3,
+      "total": 4,
+      "ended": "2026-12-25T22:18:11.589110+08:00"
+    },
+    {
+      "round": 7,
+      "id": "607c5b6577fa49acbe955cf4e78a8922",
+      "started": "2026-12-25T22:18:11.598714+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1379.98
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1033.36
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1741.75
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 3645.41
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 3.39
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.32
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 7804.21,
+      "chat_in": 6541,
+      "chat_out": 1828,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:18:19.414375+08:00"
+    },
+    {
+      "round": 8,
+      "id": "1c81e2d32eed43a891ec3f45266a4ecf",
+      "started": "2026-12-25T22:18:19.427302+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1612.97
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1072.28
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1421.06
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 4652.07
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 3.39
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.33
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 8762.1,
+      "chat_in": 6534,
+      "chat_out": 1808,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:18:28.200652+08:00"
+    },
+    {
+      "round": 9,
+      "id": "14d5b7c4d7234485b1b45490c691f866",
+      "started": "2026-12-25T22:18:28.209181+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1365.35
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1154.42
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1888.29
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 3606.82
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 3.03
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.37
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 8018.28,
+      "chat_in": 6527,
+      "chat_out": 1781,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:18:36.237513+08:00"
+    },
+    {
+      "round": 10,
+      "id": "e970aa030391401c835d34de89940297",
+      "started": "2026-12-25T22:18:36.246992+08:00",
+      "status": "completed",
+      "steps": [
+        {
+          "phase": "L1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1153.1
+        },
+        {
+          "phase": "Q1",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1058.7
+        },
+        {
+          "phase": "L2",
+          "stage": "AWAITING_ACTION",
+          "origin": "model",
+          "ms": 1414.61
+        },
+        {
+          "phase": "quiz",
+          "stage": "QUIZZING",
+          "origin": "preset",
+          "ms": 4036.87
+        },
+        {
+          "phase": "submit",
+          "stage": "REVIEW",
+          "ms": 4.93
+        },
+        {
+          "phase": "review",
+          "stage": "REVIEW",
+          "ms": 0.43
+        }
+      ],
+      "used": {
+        "chat": 6,
+        "embedding": 4
+      },
+      "fallbacks": [
+        "preset_quiz"
+      ],
+      "errors": [
+        "ValidationError",
+        "ValidationError"
+      ],
+      "issues": [
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "model_call",
+          "code": "ValidationError"
+        },
+        {
+          "phase": "examiner",
+          "event": "fallback",
+          "code": "examiner:ValidationError"
+        }
+      ],
+      "ms": 7668.64,
+      "chat_in": 6414,
+      "chat_out": 1798,
+      "vector_in": 101,
+      "size": 2,
+      "score": 0,
+      "total": 2,
+      "ended": "2026-12-25T22:18:43.926865+08:00"
+    }
+  ]
+}
