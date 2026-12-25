@@ -1,0 +1,1161 @@
+{
+  "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+  "started": "2026-12-25T16:34:10.849178+08:00",
+  "model": "deepseek-flash",
+  "course": "python-list-dict",
+  "version": "v2",
+  "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+  "prompts": {
+    "assistant.py": "0cb70862541c685d36895b92fff7469730016f1924a835e4506f6d302429dadf",
+    "examiner.py": "4a18d12f5f1340aa922a832c8b2203109d5713d9b21ab4ef535c7a18ebf53d34",
+    "lecturer.py": "f30675cfbbfbe65da1397957a6a8c7bb1ccaa8792e65ba430f15223820a03dfb"
+  },
+  "cases": [
+    {
+      "id": "Q1",
+      "after": 1,
+      "kp": "kp1",
+      "question": "刚才那个例子里，为什么取到的是第二个元素而不是第一个？",
+      "expected": "索引从 0 开始，所以下标 1 对应第二个元素"
+    },
+    {
+      "id": "Q2",
+      "after": 2,
+      "kp": "kp2",
+      "question": "你前面讲的是加在末尾，如果我想把元素放到第二个位置该怎么做？",
+      "expected": "使用插入方法，插入位置同样按索引计算"
+    },
+    {
+      "id": "Q4",
+      "after": 2,
+      "kp": "kp1",
+      "question": "回到最开始的那个例子，如果列表是空的，取第一个元素会怎样？",
+      "expected": "会报错，取值前应先判断列表是否为空"
+    },
+    {
+      "id": "Q5",
+      "after": 4,
+      "kp": "kp4",
+      "question": "刚才的例子里，给字典里已有的键赋值，是先删掉旧值再新增一项吗？",
+      "expected": "不是，同一个键只会出现一次，赋值只是更新该键对应的值"
+    },
+    {
+      "id": "Q3",
+      "after": 5,
+      "kp": "kp5",
+      "question": "继续说说列表和字典该怎么选，如果我要按学号查姓名呢？",
+      "expected": "按学号这类名称查找时使用字典"
+    }
+  ],
+  "steps": [
+    {
+      "id": "L1",
+      "question": null,
+      "text": "先预测：`items = [\"苹果\", \"梨\"]` 后，`print(items[1])` 和 `print(items[0])` 分别会打印什么？再看代码核对 [2]。\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\n第 1 行 `items` 是列表变量名，`=` 把右侧列表赋给它；`[\"苹果\", \"梨\"]` 用方括号和逗号创建列表 [2]。第 2 行 `items[1]` 用方括号内数字表示位置，下标从 0 开始，所以取到第二个元素“梨” [2]。第 3 行 `items[0]` 取到第一个元素“苹果” [2]。两次都是按索引取值，不会从列表中移除元素 [2]。\n\n预期输出：梨\n苹果\n\n误区：容易把 `items[1]` 当成第一个元素；列表索引从 0 开始，第一个元素是 `items[0]` [2]。\n\n空列表补充：若列表是 `[]`，直接读取 `items[0]` 会引发 IndexError，可先判断列表是否为空再取值 [1]。对应来源：[1]。\n\n思考题：若把 `items` 改成只含“苹果”的列表，读取 `items[1]` 前应先确认什么？",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 2,
+          "chunk_id": "1ae4ad64-10d0-5c16-ae91-64b8a028a0ba",
+          "heading_path": "列表的创建与索引",
+          "source": "水果摊把苹果和梨依次摆上柜台。用一对方括号把它们写成列表，元素之间用逗号隔开。等号左边的 items 是这份清单的名字。读下面的代码时，先猜一猜第二行会打印什么，再看第三行。\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\nitems 是我们给列表取的变量名。等号把右侧的列表赋给它。方括号配合逗号创建列表，读取时方括号里的数字表示位置。下标从 0 开始，items[1] 取梨，items[0] 取苹果。\n\n第一行输出「梨」，第二行输出「苹果」。列表索引从 0 开始，所以 items[1] 取出第二个元素梨。可以在纸上把 0 写在苹果下面，把 1 写在梨下面。方括号里的数字就是这个位置的编号，也叫下标。取值不会把水果从清单中移走。"
+        },
+        {
+          "number": 1,
+          "chunk_id": "2d0f6b62-af29-5a47-b8ee-bbd3cf15ba88",
+          "heading_path": "列表的创建与索引",
+          "source": "如果柜台上一个水果也没有，清单就写成空列表 `[]`。空列表没有第一个元素，直接读取 items[0] 会引发 IndexError。可以先判断列表是否为空，再决定要不要取值。\n\n```python\nitems = []\nif items:\n    print(items[0])\nelse:\n    print(\"清单为空\")\n```\n\n这里输出「清单为空」。把第一行改成只含苹果的列表，就会输出「苹果」。注意，非空只能保证第一个位置存在。要安全地取第二个元素，还要确认列表中至少有两个元素。\n\n想一想，为什么 items[1] 取到第二个水果？"
+        }
+      ],
+      "taught": [
+        "kp1"
+      ],
+      "question_seq": 0,
+      "summary": "",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:11.975+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "080f137507384ae6a7af37057769f108",
+          "node": "lecture",
+          "duration_ms": 329.98,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:11.986+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "080f137507384ae6a7af37057769f108",
+          "node": "lecture",
+          "duration_ms": 1133.53,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b"
+          ],
+          "top_k": 3,
+          "hit_count": 2,
+          "best_distance": 0.4193052053451538,
+          "max_score": 0.5806947946548462,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:14.286+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "080f137507384ae6a7af37057769f108",
+          "node": "lecturer",
+          "duration_ms": 2299.83,
+          "scope": "evaluation",
+          "first_token_ms": 316.82,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 691,
+          "tokens_out": 297,
+          "status": "ok",
+          "purpose": "lecturer"
+        }
+      ]
+    },
+    {
+      "id": "Q1",
+      "question": "刚才的 items 示例里，为什么取到的是第二个元素而不是第一个？",
+      "text": "因为列表下标从 0 开始计数，`items = [\"苹果\", \"梨\"]` 中“苹果”的下标是 0，“梨”的下标是 1，所以 `items[1]` 取到第二个元素“梨” [2]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 2,
+          "chunk_id": "1ae4ad64-10d0-5c16-ae91-64b8a028a0ba",
+          "heading_path": "列表的创建与索引",
+          "source": "水果摊把苹果和梨依次摆上柜台。用一对方括号把它们写成列表，元素之间用逗号隔开。等号左边的 items 是这份清单的名字。读下面的代码时，先猜一猜第二行会打印什么，再看第三行。\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\nitems 是我们给列表取的变量名。等号把右侧的列表赋给它。方括号配合逗号创建列表，读取时方括号里的数字表示位置。下标从 0 开始，items[1] 取梨，items[0] 取苹果。\n\n第一行输出「梨」，第二行输出「苹果」。列表索引从 0 开始，所以 items[1] 取出第二个元素梨。可以在纸上把 0 写在苹果下面，把 1 写在梨下面。方括号里的数字就是这个位置的编号，也叫下标。取值不会把水果从清单中移走。"
+        }
+      ],
+      "taught": [
+        "kp1"
+      ],
+      "question_seq": 1,
+      "summary": "items示例取到第二个元素：列表下标从0开始，items[1]是“梨”",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:14.375+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "284f74b2a894420fb2455650ea5baf0b",
+          "node": "answer",
+          "duration_ms": 82.45,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 38,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:14.377+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "284f74b2a894420fb2455650ea5baf0b",
+          "node": "answer",
+          "duration_ms": 84.77,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b"
+          ],
+          "top_k": 4,
+          "hit_count": 2,
+          "best_distance": 0.3259260058403015,
+          "max_score": 0.6740739941596985,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:14.974+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "284f74b2a894420fb2455650ea5baf0b",
+          "node": "assistant",
+          "duration_ms": 597.39,
+          "scope": "evaluation",
+          "first_token_ms": 146.95,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 1230,
+          "tokens_out": 57,
+          "status": "ok",
+          "purpose": "assistant"
+        },
+        {
+          "ts": "2026-12-25T08:34:15.604+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "284f74b2a894420fb2455650ea5baf0b",
+          "node": "summary",
+          "duration_ms": 629.06,
+          "scope": "evaluation",
+          "model": "deepseek-flash",
+          "mode": "json",
+          "attempt": 1,
+          "tokens_in": 237,
+          "tokens_out": 33,
+          "status": "ok",
+          "purpose": "summary"
+        }
+      ]
+    },
+    {
+      "id": "L2",
+      "question": null,
+      "text": "先预测：运行下面代码，`items` 最终会是什么？桃会出现在哪个位置？\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.append(\"桃\")\nprint(items)\n```\n\n逐行说明：`items` 首次出现，被赋值为只含“苹果”和“梨”的列表 [1]；`items.append(\"桃\")` 中的点表示调用这份列表的方法，括号里是要追加的水果，`append` 把新元素放在末尾，已有元素位置保持不变 [1]；`print(items)` 用于查看修改后的列表 [1]。\n\n预期输出：`['苹果', '梨', '桃']`\n\n误区：`append` 已经修改了原列表，下一行直接打印 `items` 就可见变化，不需要再赋值给新列表 [1]。\n\n补充：对比追加和插入，`append` 在末尾追加，苹果和梨的位置不变；若用 `insert(1, \"桃\")`，桃放到第二位，原来的梨会向后移动一位 [1][2]。按索引赋值可把桃换成橙；用 `del` 删除苹果后，后面的元素依次前移，此时再读下标 1，拿到的就是梨 [2]。\n\n思考题：把“桃”插到“梨”前面，应该怎样修改代码？",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "7d59fc89-4b6f-5e20-9cce-bd910bec9260",
+          "heading_path": "列表的修改",
+          "source": "水果清单原来只有苹果和梨。新增一个桃，放在最后和放在第二个位置，分别该怎么写？先看追加的情况。append 把新元素放在列表末尾，已有元素的位置保持不变。\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.append(\"桃\")\nprint(items)\n```\n\nitems.append(\"桃\") 中的点表示调用这份列表的方法，括号里是要追加的水果。append 在末尾追加，苹果和梨的位置不变。要把桃放到第二位，可以用 insert(1, \"桃\")。\n\n输出为 `['苹果', '梨', '桃']`。这次桃排第三，梨仍然排第二。append 已经修改了原来的列表，下一行直接打印 items 就能看到变化。"
+        },
+        {
+          "number": 2,
+          "chunk_id": "62b638bb-4ed5-5fe5-ac3b-517c55a7720c",
+          "heading_path": "列表的修改",
+          "source": "换回最初的两种水果，再试一次。要把桃插到第二个位置，用 items.insert(1, \"桃\")，原来的梨会向后移动一位。insert 的第一个参数是索引，第二个参数是要插入的值。\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.insert(1, \"桃\")\nprint(items)\nitems[1] = \"橙\"\ndel items[0]\nprint(items)\n```\n\n第一次输出 `['苹果', '桃', '梨']`。接下来，按索引赋值把桃换成橙，清单仍有三项。最后用 del 删除苹果，后面的元素依次前移，第二次输出 `['橙', '梨']`。此时再读下标 1，拿到的就是梨。每次插入或删除后，都要按新的排列判断位置。\n\n想一想，append 和 insert 有什么区别？"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2"
+      ],
+      "question_seq": 1,
+      "summary": "items示例取到第二个元素：列表下标从0开始，items[1]是“梨”",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:15.691+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "4d178ddcc51e400abd1d845a54422203",
+          "node": "lecture",
+          "duration_ms": 82.3,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 19,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:15.693+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "4d178ddcc51e400abd1d845a54422203",
+          "node": "lecture",
+          "duration_ms": 84.38,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 3,
+          "hit_count": 2,
+          "best_distance": 0.403037428855896,
+          "max_score": 0.596962571144104,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:17.985+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "4d178ddcc51e400abd1d845a54422203",
+          "node": "lecturer",
+          "duration_ms": 2291.17,
+          "scope": "evaluation",
+          "first_token_ms": 280.44,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 673,
+          "tokens_out": 275,
+          "status": "ok",
+          "purpose": "lecturer"
+        }
+      ]
+    },
+    {
+      "id": "Q2",
+      "question": "你前面讲的是加在末尾，如果我想把元素放到第二个位置该怎么做？",
+      "text": "用 `insert` 把桃插到第二个位置：`items.insert(1, \"桃\")`，原来的梨会向后移动一位 [1][2]。修改后的代码如下：\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.insert(1, \"桃\")\nprint(items)\n```\n\n输出是 `['苹果', '桃', '梨']` [2]。说明 `insert` 的第一个参数是索引，第二个参数是要插入的值 [2]；下标从 0 开始，所以第二个位置的索引是 1 [4]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "7d59fc89-4b6f-5e20-9cce-bd910bec9260",
+          "heading_path": "列表的修改",
+          "source": "水果清单原来只有苹果和梨。新增一个桃，放在最后和放在第二个位置，分别该怎么写？先看追加的情况。append 把新元素放在列表末尾，已有元素的位置保持不变。\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.append(\"桃\")\nprint(items)\n```\n\nitems.append(\"桃\") 中的点表示调用这份列表的方法，括号里是要追加的水果。append 在末尾追加，苹果和梨的位置不变。要把桃放到第二位，可以用 insert(1, \"桃\")。\n\n输出为 `['苹果', '梨', '桃']`。这次桃排第三，梨仍然排第二。append 已经修改了原来的列表，下一行直接打印 items 就能看到变化。"
+        },
+        {
+          "number": 2,
+          "chunk_id": "62b638bb-4ed5-5fe5-ac3b-517c55a7720c",
+          "heading_path": "列表的修改",
+          "source": "换回最初的两种水果，再试一次。要把桃插到第二个位置，用 items.insert(1, \"桃\")，原来的梨会向后移动一位。insert 的第一个参数是索引，第二个参数是要插入的值。\n\n```python\nitems = [\"苹果\", \"梨\"]\nitems.insert(1, \"桃\")\nprint(items)\nitems[1] = \"橙\"\ndel items[0]\nprint(items)\n```\n\n第一次输出 `['苹果', '桃', '梨']`。接下来，按索引赋值把桃换成橙，清单仍有三项。最后用 del 删除苹果，后面的元素依次前移，第二次输出 `['橙', '梨']`。此时再读下标 1，拿到的就是梨。每次插入或删除后，都要按新的排列判断位置。\n\n想一想，append 和 insert 有什么区别？"
+        },
+        {
+          "number": 4,
+          "chunk_id": "1ae4ad64-10d0-5c16-ae91-64b8a028a0ba",
+          "heading_path": "列表的创建与索引",
+          "source": "水果摊把苹果和梨依次摆上柜台。用一对方括号把它们写成列表，元素之间用逗号隔开。等号左边的 items 是这份清单的名字。读下面的代码时，先猜一猜第二行会打印什么，再看第三行。\n\n```python\nitems = [\"苹果\", \"梨\"]\nprint(items[1])\nprint(items[0])\n```\n\nitems 是我们给列表取的变量名。等号把右侧的列表赋给它。方括号配合逗号创建列表，读取时方括号里的数字表示位置。下标从 0 开始，items[1] 取梨，items[0] 取苹果。\n\n第一行输出「梨」，第二行输出「苹果」。列表索引从 0 开始，所以 items[1] 取出第二个元素梨。可以在纸上把 0 写在苹果下面，把 1 写在梨下面。方括号里的数字就是这个位置的编号，也叫下标。取值不会把水果从清单中移走。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2"
+      ],
+      "question_seq": 2,
+      "summary": "items下标从0起，items[1]是梨；用insert(1,\"桃\")插到第二位，梨后移，结果['苹果','桃','梨']。",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:18.068+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b792fc91ddf847d78196d15b6703f0c9",
+          "node": "answer",
+          "duration_ms": 79.29,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 37,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:18.070+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b792fc91ddf847d78196d15b6703f0c9",
+          "node": "answer",
+          "duration_ms": 81.63,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b",
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 4,
+          "hit_count": 4,
+          "best_distance": 0.2988535761833191,
+          "max_score": 0.7011464238166809,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:18.991+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b792fc91ddf847d78196d15b6703f0c9",
+          "node": "assistant",
+          "duration_ms": 919.96,
+          "scope": "evaluation",
+          "first_token_ms": 143.34,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 2050,
+          "tokens_out": 113,
+          "status": "ok",
+          "purpose": "assistant"
+        },
+        {
+          "ts": "2026-12-25T08:34:19.533+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b792fc91ddf847d78196d15b6703f0c9",
+          "node": "summary",
+          "duration_ms": 541.15,
+          "scope": "evaluation",
+          "model": "deepseek-flash",
+          "mode": "json",
+          "attempt": 1,
+          "tokens_in": 341,
+          "tokens_out": 51,
+          "status": "ok",
+          "purpose": "summary"
+        }
+      ]
+    },
+    {
+      "id": "Q4",
+      "question": "回到最开始的 items 示例，如果列表是空的，取第一个元素会怎样？",
+      "text": "空列表没有第一个元素，直接读取 `items[0]` 会引发 `IndexError` [1]。可以先判断列表是否为空再取值：\n\n```python\nitems = []\nif items:\n    print(items[0])\nelse:\n    print(\"清单为空\")\n```\n\n此时输出「清单为空」；如果改成只含苹果的列表，就输出「苹果」 [1]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "2d0f6b62-af29-5a47-b8ee-bbd3cf15ba88",
+          "heading_path": "列表的创建与索引",
+          "source": "如果柜台上一个水果也没有，清单就写成空列表 `[]`。空列表没有第一个元素，直接读取 items[0] 会引发 IndexError。可以先判断列表是否为空，再决定要不要取值。\n\n```python\nitems = []\nif items:\n    print(items[0])\nelse:\n    print(\"清单为空\")\n```\n\n这里输出「清单为空」。把第一行改成只含苹果的列表，就会输出「苹果」。注意，非空只能保证第一个位置存在。要安全地取第二个元素，还要确认列表中至少有两个元素。\n\n想一想，为什么 items[1] 取到第二个水果？"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2"
+      ],
+      "question_seq": 3,
+      "summary": "items下标从0起，items[1]是梨；insert(1,\"桃\")插到第二位，梨后移得['苹果','桃','梨']。空列表取items[0]会IndexError，可先判断是否为空。",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:19.619+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "89c745867db44678968db4b5642e5cb0",
+          "node": "answer",
+          "duration_ms": 80.06,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 34,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:19.621+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "89c745867db44678968db4b5642e5cb0",
+          "node": "answer",
+          "duration_ms": 82.63,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b",
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 4,
+          "hit_count": 2,
+          "best_distance": 0.25367963314056396,
+          "max_score": 0.746320366859436,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:20.415+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "89c745867db44678968db4b5642e5cb0",
+          "node": "assistant",
+          "duration_ms": 792.36,
+          "scope": "evaluation",
+          "first_token_ms": 321.21,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 1835,
+          "tokens_out": 79,
+          "status": "ok",
+          "purpose": "assistant"
+        },
+        {
+          "ts": "2026-12-25T08:34:21.109+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "89c745867db44678968db4b5642e5cb0",
+          "node": "summary",
+          "duration_ms": 694.78,
+          "scope": "evaluation",
+          "model": "deepseek-flash",
+          "mode": "json",
+          "attempt": 1,
+          "tokens_in": 326,
+          "tokens_out": 66,
+          "status": "ok",
+          "purpose": "summary"
+        }
+      ]
+    },
+    {
+      "id": "L3",
+      "question": null,
+      "text": "先预测：运行这段代码会输出什么？是学号还是姓名？[1]\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"002\"])\n```\n\n逐行说明：\n 1. 首行创建字典：`students` 是变量名，可改成 `classmates`；等号 `=` 将右侧字典赋给这个变量名；花括号 `{}` 创建字典，冒号 `:` 连接键和值；`\"001\"`、`\"002\"` 是带引号的学号字符串，与整数 `2` 不同 [1]。\n 2. 第二行：`students[\"002\"]` 先用方括号按键 `\"002\"` 从字典中取出对应值，再由 `print` 输出该值 [1]。\n\n预期输出：小雨[1]\n\n误区：把学号写成整数 `2` 或 `students[2]` 并不会得到同一项；材料中的键是字符串 `\"002\"`，引号保留开头的两个零 [1]。\n\n思考题：把变量名改成 `classmates`，并查询学号 `\"001\"` 对应的姓名，应该怎么写？[1]",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "6be36de4-49d8-53d6-8750-1653bdf6213c",
+          "heading_path": "字典的创建与取值",
+          "source": "列表按位置取值。签到时只知道学号，怎样查到姓名？先预测下面的输出。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"002\"])\n```\n\nstudents 是我们为字典取的变量名，可以改成 classmates，赋值和读取时要一起改。等号把右侧字典赋给这个名字。花括号 {}创建字典，冒号 :连接键和值。students[\"002\"] 先找到这份字典，再用方括号按字符串键查到小雨，print 输出姓名。整数 2 与 \"002\" 是不同的键。\n\n在学生字典中，键 \"002\" 对应的值是「小雨」。引号保留学号开头的零。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3"
+      ],
+      "question_seq": 3,
+      "summary": "items下标从0起，items[1]是梨；insert(1,\"桃\")插到第二位，梨后移得['苹果','桃','梨']。空列表取items[0]会IndexError，可先判断是否为空。",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:21.197+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "73394789b4ec4f4f82d2cadb4b8bf75f",
+          "node": "lecture",
+          "duration_ms": 83.35,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:21.199+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "73394789b4ec4f4f82d2cadb4b8bf75f",
+          "node": "lecture",
+          "duration_ms": 84.77,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "84fbb044-714a-5336-86f0-d6bf9af49b6e"
+          ],
+          "top_k": 3,
+          "hit_count": 2,
+          "best_distance": 0.42637813091278076,
+          "max_score": 0.5736218690872192,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:23.290+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "73394789b4ec4f4f82d2cadb4b8bf75f",
+          "node": "lecturer",
+          "duration_ms": 2091.73,
+          "scope": "evaluation",
+          "first_token_ms": 214.16,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 656,
+          "tokens_out": 260,
+          "status": "ok",
+          "purpose": "lecturer"
+        }
+      ]
+    },
+    {
+      "id": "L4",
+      "question": null,
+      "text": "先预测：这三行 `print` 依次会输出什么？\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nstudents[\"003\"] = \"小安\"\nprint(len(students))\nstudents[\"002\"] = \"小宇\"\nprint(students[\"002\"], len(students))\ndel students[\"001\"]\nprint(len(students))\n```\n\n- `students`：字典，花括号 `{\"001\": \"小林\", \"002\": \"小雨\"}` 中，`\"001\"`、`\"002\"` 是键，`\"小林\"`、`\"小雨\"` 是值，冒号连接键和值 [2]。\n- `students[\"003\"] = \"小安\"`：给尚不存在的键 `\"003\"` 赋值，字典会增加一条记录 [2]。\n- `len(students)`：`len` 统计字典里键的个数 [2]。\n- `students[\"002\"] = \"小宇\"`：给已有键 `\"002\"` 重新赋值，只更新它对应的姓名，键的数量不变 [2]。\n- `print(students[\"002\"], len(students))`：先取键 `\"002\"` 对应的值，再用逗号分隔输出键个数 [2]。\n- `del students[\"001\"]`：`del` 删除键 `\"001\"` 以及与之配对的姓名 [2]。\n\n误区：给已有键赋值不会新增记录，只有给不存在的键赋值才会增加条数 [2]。\n\n预期输出：3\n小宇 3\n2\n\n思考题：如果接着把 `\"003\"` 的姓名改为「小宁」，再添加学号 `\"004\"`，最终有多少条记录？ [1]",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 2,
+          "chunk_id": "b7fc210f-aaf4-563f-834a-fe526478e054",
+          "heading_path": "字典的修改",
+          "source": "签到簿里已经有两位同学。新同学的学号是 \"003\"，姓名是「小安」。把姓名赋给这个尚不存在的键，字典就会增加一条记录。用 len 可以看到字典里有多少个键。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nstudents[\"003\"] = \"小安\"\nprint(len(students))\nstudents[\"002\"] = \"小宇\"\nprint(students[\"002\"], len(students))\ndel students[\"001\"]\nprint(len(students))\n```\n\n给新键 \"003\" 赋值会增加记录，len 统计键的个数。再给已有键 \"002\" 赋值只会更新姓名。del 删除键及对应姓名。记录数依次是 3、3、2。"
+        },
+        {
+          "number": 1,
+          "chunk_id": "25b35e4e-047d-5f7b-b3a5-cd19bee58b3b",
+          "heading_path": "字典的修改",
+          "source": "第一行输出 3。随后老师发现学号 \"002\" 的姓名应该是「小宇」，于是直接给这个键重新赋值。第二行输出「小宇 3」。给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。更正姓名时无需先删除旧记录，键的数量也不会增加。\n\n最后一行输出 2。用 del 删除学号 \"001\" 时，与它配对的姓名也一起移除了。其余两位同学的学号仍是 \"002\" 和 \"003\"，无需重新编号。\n\n试着预测一下，如果接着把 \"003\" 的姓名改为「小宁」，再添加学号 \"004\"，最终会有多少条记录？更名后仍是两条，添加新学号后变成三条。判断数量变化时，先检查赋值前这个键是否已经存在。\n\n想一想，为什么更新姓名后人数没变？"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4"
+      ],
+      "question_seq": 3,
+      "summary": "items下标从0起，items[1]是梨；insert(1,\"桃\")插到第二位，梨后移得['苹果','桃','梨']。空列表取items[0]会IndexError，可先判断是否为空。",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:23.377+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "a511f273dc084c7c806c255894fb7868",
+          "node": "lecture",
+          "duration_ms": 81.47,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 19,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:23.378+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "a511f273dc084c7c806c255894fb7868",
+          "node": "lecture",
+          "duration_ms": 83.03,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "765537ed-fe70-5b58-b9a4-3a819e4295ff"
+          ],
+          "top_k": 3,
+          "hit_count": 2,
+          "best_distance": 0.448175311088562,
+          "max_score": 0.551824688911438,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:26.295+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "a511f273dc084c7c806c255894fb7868",
+          "node": "lecturer",
+          "duration_ms": 2917.32,
+          "scope": "evaluation",
+          "first_token_ms": 339.51,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 706,
+          "tokens_out": 372,
+          "status": "ok",
+          "purpose": "lecturer"
+        }
+      ]
+    },
+    {
+      "id": "Q5",
+      "question": "刚才的 students 示例里，给字典里已有的键赋值，是先删掉旧值再新增一项吗？",
+      "text": "不是。给已有键赋值只会更新它对应的值，键的数量不变，同一个键在字典中只出现一次，无需先删除旧记录 [2]。\n\n比如 `students[\"002\"] = \"小宇\"` 后，字典仍是 3 条记录，`print(students[\"002\"], len(students))` 输出「小宇 3」[2]。只有给尚不存在的键赋值才会增加记录 [1]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 2,
+          "chunk_id": "25b35e4e-047d-5f7b-b3a5-cd19bee58b3b",
+          "heading_path": "字典的修改",
+          "source": "第一行输出 3。随后老师发现学号 \"002\" 的姓名应该是「小宇」，于是直接给这个键重新赋值。第二行输出「小宇 3」。给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。更正姓名时无需先删除旧记录，键的数量也不会增加。\n\n最后一行输出 2。用 del 删除学号 \"001\" 时，与它配对的姓名也一起移除了。其余两位同学的学号仍是 \"002\" 和 \"003\"，无需重新编号。\n\n试着预测一下，如果接着把 \"003\" 的姓名改为「小宁」，再添加学号 \"004\"，最终会有多少条记录？更名后仍是两条，添加新学号后变成三条。判断数量变化时，先检查赋值前这个键是否已经存在。\n\n想一想，为什么更新姓名后人数没变？"
+        },
+        {
+          "number": 1,
+          "chunk_id": "b7fc210f-aaf4-563f-834a-fe526478e054",
+          "heading_path": "字典的修改",
+          "source": "签到簿里已经有两位同学。新同学的学号是 \"003\"，姓名是「小安」。把姓名赋给这个尚不存在的键，字典就会增加一条记录。用 len 可以看到字典里有多少个键。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nstudents[\"003\"] = \"小安\"\nprint(len(students))\nstudents[\"002\"] = \"小宇\"\nprint(students[\"002\"], len(students))\ndel students[\"001\"]\nprint(len(students))\n```\n\n给新键 \"003\" 赋值会增加记录，len 统计键的个数。再给已有键 \"002\" 赋值只会更新姓名。del 删除键及对应姓名。记录数依次是 3、3、2。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4"
+      ],
+      "question_seq": 4,
+      "summary": "items[1]是梨；insert(1,\"桃\")后变['苹果','桃','梨']；空列表取[0]会IndexError，先判空。给已有键赋值只更新值，students[\"002\"]=\"小宇\"仍3条，不新增。",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:26.421+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "72e7a3da0a2142f3a9d7b4fad12ad8c6",
+          "node": "answer",
+          "duration_ms": 119.56,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 44,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:26.423+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "72e7a3da0a2142f3a9d7b4fad12ad8c6",
+          "node": "answer",
+          "duration_ms": 121.0,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b",
+            "765537ed-fe70-5b58-b9a4-3a819e4295ff",
+            "84fbb044-714a-5336-86f0-d6bf9af49b6e",
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 4,
+          "hit_count": 4,
+          "best_distance": 0.2881181240081787,
+          "max_score": 0.7118818759918213,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:27.399+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "72e7a3da0a2142f3a9d7b4fad12ad8c6",
+          "node": "assistant",
+          "duration_ms": 976.62,
+          "scope": "evaluation",
+          "first_token_ms": 213.73,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 2458,
+          "tokens_out": 92,
+          "status": "ok",
+          "purpose": "assistant"
+        },
+        {
+          "ts": "2026-12-25T08:34:28.267+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "72e7a3da0a2142f3a9d7b4fad12ad8c6",
+          "node": "summary",
+          "duration_ms": 867.36,
+          "scope": "evaluation",
+          "model": "deepseek-flash",
+          "mode": "json",
+          "attempt": 1,
+          "tokens_in": 372,
+          "tokens_out": 76,
+          "status": "ok",
+          "purpose": "summary"
+        }
+      ]
+    },
+    {
+      "id": "L5",
+      "question": null,
+      "text": "先预测：两行 `print` 分别会输出什么？为什么两次都在找姓名，却用了不同写法？\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\n 1. `queue` 首次出现，被赋值为包含 `\"003\"`、`\"001\"`、`\"002\"` 的列表，方括号表示列表 [1]。\n 2. `students` 首次出现，被赋值为字典，用冒号连接学号与姓名，不同键值对用逗号分隔 [1]。\n 3. `print(students[queue[1]])` 中，`queue[1]` 先取出第二个元素 `\"001\"`，再把它作为键查 `students`，得到 `\"小林\"` [1]。\n 4. `print(students[\"002\"])` 直接用键 `\"002\"` 查字典，得到 `\"小雨\"` [1]。\n\n预期输出：\n小林\n小雨\n\n误区：学号末尾的数字不等于排队位置，不能据此选列表或字典 [1]。\n\n思考题：若队伍改成 `[\"002\", \"003\", \"001\"]`，怎样取第二个到场者的姓名？",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "f5074257-2a89-5035-94e2-e8ac5089300e",
+          "heading_path": "列表与字典的选择",
+          "source": "运动会检录时，有人问“第二个到场的是谁”，也有人问“学号 002 是谁”。两个人都在找姓名，但一个提供了排队位置，另一个提供了学号。按排队位置取人适合用列表，按学号查姓名适合用字典。\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\nqueue 是按到场顺序保存学号的列表，students 是按学号查姓名的字典。读 students[queue[1]] 时，先取第二个到场者的学号 \"001\"，再查出姓名小林。已知学号时可以直接查字典。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4",
+        "kp5"
+      ],
+      "question_seq": 4,
+      "summary": "items[1]是梨；insert(1,\"桃\")后变['苹果','桃','梨']；空列表取[0]会IndexError，先判空。给已有键赋值只更新值，students[\"002\"]=\"小宇\"仍3条，不新增。",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:28.360+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b8a8a4f8c57e41eeb372f9add8b7ab56",
+          "node": "lecture",
+          "duration_ms": 87.33,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 20,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:28.361+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b8a8a4f8c57e41eeb372f9add8b7ab56",
+          "node": "lecture",
+          "duration_ms": 88.82,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "325bbc4c-fc01-5469-bb65-57214985d8ed"
+          ],
+          "top_k": 3,
+          "hit_count": 2,
+          "best_distance": 0.3905458450317383,
+          "max_score": 0.6094541549682617,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:29.764+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b8a8a4f8c57e41eeb372f9add8b7ab56",
+          "node": "lecturer",
+          "duration_ms": 1402.94,
+          "scope": "evaluation",
+          "first_token_ms": 275.27,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 685,
+          "tokens_out": 289,
+          "status": "ok",
+          "purpose": "lecturer"
+        }
+      ]
+    },
+    {
+      "id": "Q3",
+      "question": "继续说说列表和字典该怎么选，如果我要按学号查姓名呢？",
+      "text": "**按学号查姓名，选字典。** 字典用「键：值」保存记录，可以直接用学号这个键找到姓名 [3]。\n\n而列表按**排队位置**取值；只有在想找「第二个到场的是谁」这类按位置的问题时，才用列表 [1]。学号末尾的数字和排队位置没有必然联系 [2]。\n\n例如学号 `\"002\"` 对应「小雨」，直接写成：\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[\"002\"])\n```\n\n注意，`students[\"002\"]` 中的学号要写成带引号的字符串；整数 `2` 和 `\"002\"` 不是同一个键 [3]。",
+      "origin": "model",
+      "citations": [
+        {
+          "number": 3,
+          "chunk_id": "6be36de4-49d8-53d6-8750-1653bdf6213c",
+          "heading_path": "字典的创建与取值",
+          "source": "列表按位置取值。签到时只知道学号，怎样查到姓名？先预测下面的输出。\n\n```python\nstudents = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"002\"])\n```\n\nstudents 是我们为字典取的变量名，可以改成 classmates，赋值和读取时要一起改。等号把右侧字典赋给这个名字。花括号 {}创建字典，冒号 :连接键和值。students[\"002\"] 先找到这份字典，再用方括号按字符串键查到小雨，print 输出姓名。整数 2 与 \"002\" 是不同的键。\n\n在学生字典中，键 \"002\" 对应的值是「小雨」。引号保留学号开头的零。"
+        },
+        {
+          "number": 1,
+          "chunk_id": "f5074257-2a89-5035-94e2-e8ac5089300e",
+          "heading_path": "列表与字典的选择",
+          "source": "运动会检录时，有人问“第二个到场的是谁”，也有人问“学号 002 是谁”。两个人都在找姓名，但一个提供了排队位置，另一个提供了学号。按排队位置取人适合用列表，按学号查姓名适合用字典。\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\nqueue 是按到场顺序保存学号的列表，students 是按学号查姓名的字典。读 students[queue[1]] 时，先取第二个到场者的学号 \"001\"，再查出姓名小林。已知学号时可以直接查字典。"
+        },
+        {
+          "number": 2,
+          "chunk_id": "23341652-6764-559a-94f3-f2a21080df39",
+          "heading_path": "列表与字典的选择",
+          "source": "第一行输出「小林」。先读里面的 `queue[1]`，得到第二个到场的学号 \"001\"，再去字典查姓名。第二行输出「小雨」，因为这次已经知道学号，可以直接查字典。学号末尾的数字与当天的排队位置没有必然联系。\n\n假设小安暂时离队，队伍只剩 \"001\" 和 \"002\"。这时排第二的人变成了小雨，但按学号 \"002\" 查到的仍是小雨。只要登记信息没有变化，调整排队顺序时只需要修改列表。\n\n还可以用这个办法处理同名同学。两个人都叫小林时，给他们保留各自的学号，字典中的两个不同键就可以指向相同的姓名。队伍里记录学号，点名时再查姓名，便能分清两条记录。\n\n想一想，查第二个到场的人要先看哪里？"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4",
+        "kp5"
+      ],
+      "question_seq": 5,
+      "summary": "按学号查姓名选字典：键值直达，注意students[\"002\"]引号，整数2与\"002\"不同键；按位置才用列表。",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:29.846+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "c3a2d33d2d32474391aa938b0ecc8432",
+          "node": "answer",
+          "duration_ms": 75.54,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 38,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:29.848+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "c3a2d33d2d32474391aa938b0ecc8432",
+          "node": "answer",
+          "duration_ms": 77.15,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b",
+            "325bbc4c-fc01-5469-bb65-57214985d8ed",
+            "765537ed-fe70-5b58-b9a4-3a819e4295ff",
+            "84fbb044-714a-5336-86f0-d6bf9af49b6e",
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 4,
+          "hit_count": 4,
+          "best_distance": 0.30467522144317627,
+          "max_score": 0.6953247785568237,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:31.382+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "c3a2d33d2d32474391aa938b0ecc8432",
+          "node": "assistant",
+          "duration_ms": 1533.63,
+          "scope": "evaluation",
+          "first_token_ms": 228.47,
+          "model": "deepseek-flash",
+          "mode": "stream",
+          "attempt": 1,
+          "tokens_in": 2669,
+          "tokens_out": 160,
+          "status": "ok",
+          "purpose": "assistant"
+        },
+        {
+          "ts": "2026-12-25T08:34:32.047+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "c3a2d33d2d32474391aa938b0ecc8432",
+          "node": "summary",
+          "duration_ms": 665.37,
+          "scope": "evaluation",
+          "model": "deepseek-flash",
+          "mode": "json",
+          "attempt": 1,
+          "tokens_in": 467,
+          "tokens_out": 49,
+          "status": "ok",
+          "purpose": "summary"
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "question": "今天天气怎么样",
+      "text": "依据不足，当前课程资料无法回答这个问题。可以回看《列表与字典的选择》[1]。",
+      "origin": "insufficient",
+      "citations": [
+        {
+          "number": 1,
+          "chunk_id": "f5074257-2a89-5035-94e2-e8ac5089300e",
+          "heading_path": "列表与字典的选择",
+          "source": "运动会检录时，有人问“第二个到场的是谁”，也有人问“学号 002 是谁”。两个人都在找姓名，但一个提供了排队位置，另一个提供了学号。按排队位置取人适合用列表，按学号查姓名适合用字典。\n\n```python\nqueue = [\"003\", \"001\", \"002\"]\nstudents = {\"001\": \"小林\", \"002\": \"小雨\", \"003\": \"小安\"}\nprint(students[queue[1]])\nprint(students[\"002\"])\n```\n\nqueue 是按到场顺序保存学号的列表，students 是按学号查姓名的字典。读 students[queue[1]] 时，先取第二个到场者的学号 \"001\"，再查出姓名小林。已知学号时可以直接查字典。"
+        }
+      ],
+      "taught": [
+        "kp1",
+        "kp2",
+        "kp3",
+        "kp4",
+        "kp5"
+      ],
+      "question_seq": 6,
+      "summary": "按学号查姓名选字典：键值直达，注意students[\"002\"]引号，整数2与\"002\"不同键；按位置才用列表。",
+      "trace": [
+        {
+          "ts": "2026-12-25T08:34:32.126+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b02b3f7d7b854d6d99594769f4659fd4",
+          "node": "answer",
+          "duration_ms": 73.35,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 24,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:32.128+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b02b3f7d7b854d6d99594769f4659fd4",
+          "node": "answer",
+          "duration_ms": 75.98,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b",
+            "325bbc4c-fc01-5469-bb65-57214985d8ed",
+            "765537ed-fe70-5b58-b9a4-3a819e4295ff",
+            "84fbb044-714a-5336-86f0-d6bf9af49b6e",
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 4,
+          "hit_count": 1,
+          "best_distance": 0.49707698822021484,
+          "max_score": 0.5029230117797852,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:32.232+00:00",
+          "level": "INFO",
+          "event": "model_call",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b02b3f7d7b854d6d99594769f4659fd4",
+          "node": "answer",
+          "duration_ms": 103.4,
+          "scope": "evaluation",
+          "model": "qwen3.7-text-embedding-flash",
+          "mode": "embedding",
+          "attempt": 1,
+          "tokens_in": 19,
+          "tokens_out": null,
+          "batch_size": 1,
+          "status": "ok",
+          "purpose": "query_embedding"
+        },
+        {
+          "ts": "2026-12-25T08:34:32.235+00:00",
+          "level": "INFO",
+          "event": "retrieval",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b02b3f7d7b854d6d99594769f4659fd4",
+          "node": "answer",
+          "duration_ms": 105.81,
+          "scope": "evaluation",
+          "tool": "course_chunks",
+          "course_id": "3a204294-55fc-5f29-a52d-90376c1db08e",
+          "version_id": "2dceed87-fb60-527a-a6dc-b0ac62fe4242",
+          "kp_ids": [
+            "0773e6de-a5f4-5baa-9416-9ba1f117994b",
+            "325bbc4c-fc01-5469-bb65-57214985d8ed",
+            "765537ed-fe70-5b58-b9a4-3a819e4295ff",
+            "84fbb044-714a-5336-86f0-d6bf9af49b6e",
+            "a578e7b3-1a06-5908-8584-d5ca14f3c3ac"
+          ],
+          "top_k": 4,
+          "hit_count": 0,
+          "best_distance": null,
+          "max_score": null,
+          "status": "ok"
+        },
+        {
+          "ts": "2026-12-25T08:34:32.235+00:00",
+          "level": "WARNING",
+          "event": "fallback",
+          "session_id": "b4b235e5071c472bb7ca03639ad47f93",
+          "operation_id": null,
+          "trace_id": "b02b3f7d7b854d6d99594769f4659fd4",
+          "node": "answer",
+          "duration_ms": null,
+          "scope": "evaluation",
+          "fallback_to": "insufficient",
+          "error_code": "no_hits",
+          "status": "error",
+          "role": "assistant",
+          "retry_count": 0,
+          "error_message": "已进入降级流程"
+        }
+      ]
+    }
+  ],
+  "finished": "2026-12-25T16:34:32.238611+08:00"
+}

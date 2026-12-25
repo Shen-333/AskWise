@@ -5,7 +5,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { resolve } from "node:path";
 const settings = parseEnv(readFileSync("../data/day4.env", "utf8"));
-const origin = "http://127.0.0.1:5174";
+const webPort = Number(process.env.ASKWISE_WEB_PORT || 5174);
+const origin = "http://127.0.0.1:" + webPort;
+const port = Number(process.env.ASKWISE_API_PORT || 8000);
+const schema = process.env.ASKWISE_LIVE_SCHEMA;
+if (![webPort, port].every((n) => Number.isInteger(n) && n > 0 && n <= 65535))
+  throw Error("无效的验收端口");
+if (schema && !/^aw_day52_[a-f0-9]{12}$/.test(schema))
+  throw Error("无效的验收 schema");
 const btn = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 let child: ChildProcess | undefined;
@@ -23,13 +30,19 @@ async function start() {
       "-c",
       `
 import threading,sys,uvicorn,logging,time,os
+if os.environ.get("ASKWISE_LIVE_SCHEMA"):
+    from app.config import settings
+    import psycopg
+    with psycopg.connect(settings.checkpoint_db_url) as db:
+        if db.execute("select current_schema()").fetchone()[0]!=os.environ["ASKWISE_LIVE_SCHEMA"]:
+            raise RuntimeError("验收数据库隔离失败")
 class Metrics(logging.Handler):
     def emit(self,record):
         if getattr(record,"event","") in ("model_call","retrieval","fallback"):
             print(record.event,getattr(record,"status",""),getattr(record,"duration_ms",0),getattr(record,"error_code",""),file=sys.stderr)
 logging.getLogger("app").addHandler(Metrics())
 logging.getLogger("app").setLevel(logging.INFO)
-server=uvicorn.Server(uvicorn.Config("app.main:create_app",factory=True,host="127.0.0.1",port=8000,loop="asyncio:SelectorEventLoop",access_log=False))
+server=uvicorn.Server(uvicorn.Config("app.main:create_app",factory=True,host="127.0.0.1",port=${port},loop="asyncio:SelectorEventLoop",access_log=False))
 def watch():
     while not os.path.exists(os.environ["ASKWISE_STOP_FILE"]):
         time.sleep(.1)
@@ -45,6 +58,7 @@ server.run()
       env: {
         ...process.env,
         PYTHONUTF8: "1",
+        ...(schema ? { PGOPTIONS: "-csearch_path=" + schema } : {}),
         ASKWISE_STOP_FILE: stopPath,
         SITE_ORIGIN: origin,
         DATABASE_URL: settings.DATABASE_URL,
@@ -56,9 +70,9 @@ server.run()
     .poll(
       async () => {
         if (child?.exitCode !== null)
-          throw Error("测试服务启动失败，请检查 8000 端口");
+          throw Error("测试服务启动失败，请检查 验收端口");
         try {
-          return (await fetch("http://127.0.0.1:8000/api/auth/me")).status;
+          return (await fetch(`http://127.0.0.1:${port}/api/auth/me`)).status;
         } catch {
           return 0;
         }
@@ -85,10 +99,10 @@ async function login(p: Page, n: number) {
 test.beforeAll(async () => {
   if (process.env.ASKWISE_LIVE_TEST !== "1")
     throw Error("仅限已确认的真实调用验收");
-  const existing = await fetch("http://127.0.0.1:8000/api/auth/me").catch(
+  const existing = await fetch(`http://127.0.0.1:${port}/api/auth/me`).catch(
     () => null,
   );
-  if (existing) throw Error("请先释放 8000，本测试会自行启动及重启后端");
+  if (existing) throw Error("请先释放验收端口，本测试会自行启动及重启后端");
   await start();
 });
 test.afterAll(stop);
@@ -172,7 +186,10 @@ test("真实课堂与断线、权限、重启恢复", async ({ page: p, browser 
     await restart();
     await p.locator(".feed .cite").first().click();
     await expect(p.locator(".source b").first()).toBeVisible();
-    await btn(p, "返回课堂").click();
+    await p
+      .locator(".source")
+      .getByRole("button", { name: "返回课堂" })
+      .click();
     if (!state.messages.some((m: { role: string }) => m.role === "assistant")) {
       await p
         .locator(".suggestions button")
@@ -217,6 +234,21 @@ test("真实课堂与断线、权限、重启恢复", async ({ page: p, browser 
     await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await third.getByRole("button", { name: "复制代码" }).first().click();
     await expect(third).toContainText("已复制");
+    if (schema) {
+      if ((await p.locator(".feed .assistant").count()) === 1) {
+        const rename = btn(p, "students 可以改名吗？");
+        await rename.evaluate((el) => {
+          el.click();
+          el.click();
+        });
+        await expect(next).toBeEnabled();
+      }
+      await expect(p.locator(".feed .assistant")).toHaveCount(2);
+      await expect(
+        p.locator(".feed article:has(.assistant)").last(),
+      ).toContainText(/students|classmates/);
+      await expect(p.locator("nav")).toContainText("3/5");
+    }
     await p.screenshot({ path: "test-results/live/third.png" });
     await btn(p, "开始测验").click();
     await expect(p.locator(".stage")).toHaveText("出题中", { timeout: 1000 });
@@ -269,7 +301,7 @@ test("真实课堂与断线、权限、重启恢复", async ({ page: p, browser 
   ).first();
   await review.getByText("查看原文").click();
   await expect(p.locator(".source b").first()).toBeVisible();
-  await btn(p, "返回课堂").click();
+  await p.locator(".source").getByRole("button", { name: "返回课堂" }).click();
   await review.getByText("回看对应讲段").click();
   await expect(
     p

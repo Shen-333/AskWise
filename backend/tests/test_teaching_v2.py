@@ -42,3 +42,17 @@ def test_teaching_contract():
         word in system
         for word in ("变量名", "classmates", "预期输出", "思考题", "编号前留空格")
     )
+
+
+
+def test_v2_fallback_keeps_example_and_output():
+    from app.classroom.lecture import LectureResources
+
+    data = load_course(V2)
+    for note in data.presets.lectures:
+        text, refs = LectureResources(data).preset(note.kp_id)
+        example = data.source(note)[0].content.split("```python")[1].split("```")[0]
+        assert example in text and note.text in text and "预期输出：" in text
+        assert refs[0]["chunk_id"] == str(uuid5(data.version_id, str(data.source(note)[0].seq)))
+        if note.kp_id == "kp4":
+            assert "小宇 3" in text

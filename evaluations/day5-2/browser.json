@@ -1,0 +1,705 @@
+{
+  "rooms": {
+    "e0cc58f2": {
+      "ended": false,
+      "results": [],
+      "usage": {
+        "chat": 0,
+        "embedding": 0
+      },
+      "ops": [
+        {
+          "id": "cd1c8577",
+          "action": "start",
+          "status": "failed"
+        }
+      ],
+      "calls": []
+    },
+    "7695117a": {
+      "ended": false,
+      "results": [],
+      "usage": {
+        "chat": 7,
+        "embedding": 5
+      },
+      "ops": [
+        {
+          "id": "3d1a897b",
+          "action": "start",
+          "status": "completed"
+        },
+        {
+          "id": "43df71b9",
+          "action": "ask",
+          "status": "completed"
+        },
+        {
+          "id": "dc735cc8",
+          "action": "continue",
+          "status": "completed"
+        },
+        {
+          "id": "ce8e1e63",
+          "action": "continue",
+          "status": "completed"
+        },
+        {
+          "id": "ee6f0084",
+          "action": "ask",
+          "status": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 350.99,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "op": "3d1a897b"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 1938.95,
+          "tokens_in": 691,
+          "tokens_out": 291,
+          "op": "3d1a897b"
+        },
+        {
+          "node": "answer",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 311.83,
+          "tokens_in": 33,
+          "tokens_out": null,
+          "op": "43df71b9"
+        },
+        {
+          "node": "assistant",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 540.38,
+          "tokens_in": 1200,
+          "tokens_out": 41,
+          "op": "43df71b9"
+        },
+        {
+          "node": "summary",
+          "mode": "json",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 570.95,
+          "tokens_in": 214,
+          "tokens_out": 46,
+          "op": "43df71b9"
+        },
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 97.57,
+          "tokens_in": 19,
+          "tokens_out": null,
+          "op": "dc735cc8"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 2775.07,
+          "tokens_in": 673,
+          "tokens_out": 324,
+          "op": "dc735cc8"
+        },
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 75.93,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "op": "ce8e1e63"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 1604.68,
+          "tokens_in": 656,
+          "tokens_out": 187,
+          "op": "ce8e1e63"
+        },
+        {
+          "node": "answer",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 79.52,
+          "tokens_in": 28,
+          "tokens_out": null,
+          "op": "ee6f0084"
+        },
+        {
+          "node": "assistant",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 1273.21,
+          "tokens_in": 1755,
+          "tokens_out": 86,
+          "op": "ee6f0084"
+        },
+        {
+          "node": "summary",
+          "mode": "json",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 438.38,
+          "tokens_in": 326,
+          "tokens_out": 48,
+          "op": "ee6f0084"
+        }
+      ]
+    },
+    "6282238d": {
+      "ended": true,
+      "results": [
+        [
+          "model",
+          2,
+          5
+        ]
+      ],
+      "usage": {
+        "chat": 9,
+        "embedding": 6
+      },
+      "ops": [
+        {
+          "id": "a346522e",
+          "action": "start",
+          "status": "completed"
+        },
+        {
+          "id": "0ac8af11",
+          "action": "ask",
+          "status": "completed"
+        },
+        {
+          "id": "6c2e91ce",
+          "action": "continue",
+          "status": "completed"
+        },
+        {
+          "id": "8d7b6d90",
+          "action": "continue",
+          "status": "completed"
+        },
+        {
+          "id": "cae29604",
+          "action": "ask",
+          "status": "completed"
+        },
+        {
+          "id": "e80a03ec",
+          "action": "quiz",
+          "status": "completed"
+        },
+        {
+          "id": "a7c82a5c",
+          "action": "draft",
+          "status": "completed"
+        },
+        {
+          "id": "221933dd",
+          "action": "draft",
+          "status": "completed"
+        },
+        {
+          "id": "515ee1ad",
+          "action": "draft",
+          "status": "completed"
+        },
+        {
+          "id": "193510cf",
+          "action": "draft",
+          "status": "completed"
+        },
+        {
+          "id": "2546d7a2",
+          "action": "draft",
+          "status": "completed"
+        },
+        {
+          "id": "544f1326",
+          "action": "submit",
+          "status": "completed"
+        },
+        {
+          "id": "14cb4d51",
+          "action": "end",
+          "status": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 337.3,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "op": "a346522e"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 2274.4,
+          "tokens_in": 691,
+          "tokens_out": 274,
+          "op": "a346522e"
+        },
+        {
+          "node": "answer",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 324.38,
+          "tokens_in": 33,
+          "tokens_out": null,
+          "op": "0ac8af11"
+        },
+        {
+          "node": "assistant",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 903.33,
+          "tokens_in": 1175,
+          "tokens_out": 66,
+          "op": "0ac8af11"
+        },
+        {
+          "node": "summary",
+          "mode": "json",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 577.9,
+          "tokens_in": 239,
+          "tokens_out": 32,
+          "op": "0ac8af11"
+        },
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 79.56,
+          "tokens_in": 19,
+          "tokens_out": null,
+          "op": "6c2e91ce"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 2606.11,
+          "tokens_in": 673,
+          "tokens_out": 283,
+          "op": "6c2e91ce"
+        },
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 81.4,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "op": "8d7b6d90"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 1778.78,
+          "tokens_in": 656,
+          "tokens_out": 190,
+          "op": "8d7b6d90"
+        },
+        {
+          "node": "answer",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 91.22,
+          "tokens_in": 28,
+          "tokens_out": null,
+          "op": "cae29604"
+        },
+        {
+          "node": "assistant",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 972.63,
+          "tokens_in": 1712,
+          "tokens_out": 61,
+          "op": "cae29604"
+        },
+        {
+          "node": "summary",
+          "mode": "json",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 493.53,
+          "tokens_in": 286,
+          "tokens_out": 34,
+          "op": "cae29604"
+        },
+        {
+          "node": "generate_quiz",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 92.99,
+          "tokens_in": 31,
+          "tokens_out": null,
+          "op": "e80a03ec"
+        },
+        {
+          "node": "examiner",
+          "mode": "json",
+          "attempt": 1,
+          "status": "error",
+          "error_code": "ValidationError",
+          "duration_ms": 3850.6,
+          "tokens_in": 2316,
+          "tokens_out": 631,
+          "op": "e80a03ec"
+        },
+        {
+          "node": "examiner",
+          "mode": "json",
+          "attempt": 2,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 3934.06,
+          "tokens_in": 2316,
+          "tokens_out": 689,
+          "op": "e80a03ec"
+        }
+      ]
+    },
+    "41fd2ae2": {
+      "ended": true,
+      "results": [
+        [
+          "preset",
+          1,
+          3
+        ]
+      ],
+      "usage": {
+        "chat": 9,
+        "embedding": 6
+      },
+      "ops": [
+        {
+          "id": "6a484529",
+          "action": "start",
+          "status": "completed"
+        },
+        {
+          "id": "2ef98590",
+          "action": "ask",
+          "status": "completed"
+        },
+        {
+          "id": "763601d7",
+          "action": "continue",
+          "status": "completed"
+        },
+        {
+          "id": "8d58eb33",
+          "action": "continue",
+          "status": "completed"
+        },
+        {
+          "id": "ace28dc9",
+          "action": "ask",
+          "status": "completed"
+        },
+        {
+          "id": "085e89ca",
+          "action": "quiz",
+          "status": "completed"
+        },
+        {
+          "id": "43462bab",
+          "action": "draft",
+          "status": "completed"
+        },
+        {
+          "id": "9b2a5668",
+          "action": "draft",
+          "status": "completed"
+        },
+        {
+          "id": "7a7cd5a7",
+          "action": "draft",
+          "status": "completed"
+        },
+        {
+          "id": "ef315390",
+          "action": "submit",
+          "status": "completed"
+        },
+        {
+          "id": "8b3c7e9f",
+          "action": "end",
+          "status": "completed"
+        }
+      ],
+      "calls": [
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 328.41,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "op": "6a484529"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 2343.26,
+          "tokens_in": 691,
+          "tokens_out": 271,
+          "op": "6a484529"
+        },
+        {
+          "node": "answer",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 358.26,
+          "tokens_in": 33,
+          "tokens_out": null,
+          "op": "2ef98590"
+        },
+        {
+          "node": "assistant",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 761.58,
+          "tokens_in": 1169,
+          "tokens_out": 53,
+          "op": "2ef98590"
+        },
+        {
+          "node": "summary",
+          "mode": "json",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 527.88,
+          "tokens_in": 228,
+          "tokens_out": 25,
+          "op": "2ef98590"
+        },
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 82.29,
+          "tokens_in": 19,
+          "tokens_out": null,
+          "op": "763601d7"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 2600.42,
+          "tokens_in": 673,
+          "tokens_out": 321,
+          "op": "763601d7"
+        },
+        {
+          "node": "lecture",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 114.78,
+          "tokens_in": 21,
+          "tokens_out": null,
+          "op": "8d58eb33"
+        },
+        {
+          "node": "lecturer",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 1974.31,
+          "tokens_in": 656,
+          "tokens_out": 218,
+          "op": "8d58eb33"
+        },
+        {
+          "node": "answer",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 78.93,
+          "tokens_in": 28,
+          "tokens_out": null,
+          "op": "ace28dc9"
+        },
+        {
+          "node": "assistant",
+          "mode": "stream",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 809.72,
+          "tokens_in": 1801,
+          "tokens_out": 63,
+          "op": "ace28dc9"
+        },
+        {
+          "node": "summary",
+          "mode": "json",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 528.14,
+          "tokens_in": 280,
+          "tokens_out": 34,
+          "op": "ace28dc9"
+        },
+        {
+          "node": "generate_quiz",
+          "mode": "embedding",
+          "attempt": 1,
+          "status": "ok",
+          "error_code": null,
+          "duration_ms": 87.02,
+          "tokens_in": 31,
+          "tokens_out": null,
+          "op": "085e89ca"
+        },
+        {
+          "node": "examiner",
+          "mode": "json",
+          "attempt": 1,
+          "status": "error",
+          "error_code": "OutputError",
+          "duration_ms": 4898.22,
+          "tokens_in": 2352,
+          "tokens_out": 844,
+          "op": "085e89ca"
+        },
+        {
+          "node": "examiner",
+          "mode": "json",
+          "attempt": 2,
+          "status": "error",
+          "error_code": "OutputError",
+          "duration_ms": 3806.82,
+          "tokens_in": 2352,
+          "tokens_out": 574,
+          "op": "085e89ca"
+        }
+      ]
+    }
+  },
+  "usage": {
+    "browser": {
+      "chat": 25,
+      "embedding": 17
+    },
+    "followups-a14524f0557d4e1f932fcd29903d08d7.json": {
+      "chat": 15,
+      "embedding": 12
+    },
+    "followups-b4b235e5071c472bb7ca03639ad47f93.json": {
+      "chat": 15,
+      "embedding": 12
+    },
+    "practice-retest.json": {
+      "chat": 4,
+      "embedding": 0
+    },
+    "practice.json": {
+      "chat": 4,
+      "embedding": 0
+    },
+    "sampling": {
+      "chat": 18,
+      "embedding": 15
+    }
+  },
+  "total": {
+    "chat": 81,
+    "embedding": 56
+  }
+}

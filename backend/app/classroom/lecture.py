@@ -26,7 +26,13 @@ class LectureResources:
         note = next(n for n in self.material.presets.lectures if n.kp_id == code)
         block, _ = self.material.source(note)
         chunk_id = str(uuid5(self.material.version_id, str(block.seq)))
-        return note.text + " [1]", [
+        text = note.text + " [1]"
+        if note.expected_output:
+            # 只展示绑定分块中的示例及人工给出的结果，不执行代码。
+            example = re.search(r"```python\n.*?```", block.content, re.S)
+            if example:
+                text = f"{example[0]}\n\n{text}\n\n预期输出：{note.expected_output}"
+        return text, [
             dict(number=1, chunk_id=chunk_id, heading_path=block.heading)
         ]
 

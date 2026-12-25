@@ -12,7 +12,9 @@ def statements(text):
     # 先识别正文引用，避免将代码、下标或 Markdown 链接当成来源。
     groups = {}
     for pos, end, digits in _markers(text):
-        start = pos
+        # “陈述。【来源 [1]】” 的编号属于前一句，不能单独算一条陈述。
+        wrapper = re.search(r"【来源\s*$", text[:pos])
+        start = wrapper.start() if wrapper else pos
         while start and text[start - 1] in " \t。！？":
             start -= 1
         start = max(text.rfind(ch, 0, start) for ch in "。！？\n") + 1
@@ -98,7 +100,7 @@ def select_samples(archive):
 
 
 def report(archive, path):
-    trial = "../sampling-v2-trial.json" if path.parent.name == "day4-7" else "sampling-v2-trial.json"
+    trial = "../sampling-v2-trial.json" if path.parent.name in {"day4-7", "day5-2"} else "sampling-v2-trial.json"
     version = archive.get("version", "v1")
     selected = select_samples(archive)
     rows = archive["rounds"]

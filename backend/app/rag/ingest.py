@@ -47,6 +47,7 @@ class Source(BaseModel):
 
 
 class Note(BaseModel):
+    expected_output: NonEmptyStr | None = None
     kp_id: NonEmptyStr
     text: NonEmptyStr
     sources: list[Source]

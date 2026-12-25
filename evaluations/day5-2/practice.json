@@ -1,0 +1,100 @@
+{
+  "session": "a14524f0557d4e1f932fcd29903d08d7",
+  "question": "把变量 `students` 改名为 `classmates`，并查询学号“001”对应的姓名；赋值和读取该如何同步修改？",
+  "rows": [
+    {
+      "mode": "answer",
+      "demo": "classmates = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(students[\"001\"])",
+      "feedback": "**需修改。**\n\n依据：讲义已说明 `students` 是变量名，“改名时赋值和读取要一起改”。学生回答中赋值已改为 `classmates`，但读取时仍写 `students[\"001\"]`，没有同步修改，会找不到该变量。\n\n改进方向：检查所有用到该变量的地方，确保只使用改名后的名称。再试一次。"
+    },
+    {
+      "mode": "answer",
+      "demo": "classmates={'002':'小雨', '001':'小林'}\nprint(classmates['001'])",
+      "feedback": "**正确。**\n\n依据：学生已把变量名 `students` 同步改为 `classmates`，赋值和读取都用新名，并用 `classmates['001']` 按键查询学号“001”。把键的顺序调整不影响按字符串键取值，`'001'` 仍对应“小林”。讲义也强调变量改名时赋值与读取要一起改。\n\n小提示：思考题只要求改名，键的书写顺序可保持原样；继续加油。"
+    },
+    {
+      "mode": "hint",
+      "demo": "",
+      "feedback": "如果只把创建字典那一行的变量名改成 `classmates`，后面读取时仍写 `students[\"001\"]`，程序会先在哪一步出现问题？你认为创建和读取应当怎样保持一致？"
+    },
+    {
+      "mode": "explain",
+      "demo": "",
+      "feedback": "**参考答案**\n\n把变量名 `students` 改为 `classmates`，创建和查询两处都要同步改名：\n\n```python\nclassmates = {\"001\": \"小林\", \"002\": \"小雨\"}\nprint(classmates[\"001\"])\n```\n\n预期输出：\n\n```\n小林\n```\n\n**分步解释**\n\n1. **赋值处改名**：左侧变量 `students` 改成 `classmates`，字典本身内容不变。\n2. **读取处改名**：查询时也要写 `classmates[\"001\"]`，否则会因 `students` 未定义而报 `NameError`。\n3. **键仍是字符串 “001”**：学号“001”必须带引号，写成 `001` 会报语法错误，写成整数 `1` 则会 `KeyError`。\n\n**补充**：本题打印出的“001”是键，不是值；输出“小林”才是值。若键不存在，可用 `classmates.get(\"001\", \"未找到\")` 避免 `KeyError`。"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-25T08:29:06.366+00:00",
+      "level": "INFO",
+      "event": "model_call",
+      "session_id": null,
+      "operation_id": null,
+      "trace_id": null,
+      "node": "lecturer",
+      "duration_ms": 828.41,
+      "first_token_ms": 458.59,
+      "model": "deepseek-flash",
+      "mode": "stream",
+      "attempt": 1,
+      "tokens_in": 391,
+      "tokens_out": 79,
+      "status": "ok",
+      "purpose": "lecturer"
+    },
+    {
+      "ts": "2026-12-25T08:29:07.706+00:00",
+      "level": "INFO",
+      "event": "model_call",
+      "session_id": null,
+      "operation_id": null,
+      "trace_id": null,
+      "node": "lecturer",
+      "duration_ms": 1334.65,
+      "first_token_ms": 293.38,
+      "model": "deepseek-flash",
+      "mode": "stream",
+      "attempt": 1,
+      "tokens_in": 386,
+      "tokens_out": 99,
+      "status": "ok",
+      "purpose": "lecturer"
+    },
+    {
+      "ts": "2026-12-25T08:29:08.573+00:00",
+      "level": "INFO",
+      "event": "model_call",
+      "session_id": null,
+      "operation_id": null,
+      "trace_id": null,
+      "node": "lecturer",
+      "duration_ms": 861.75,
+      "first_token_ms": 343.8,
+      "model": "deepseek-flash",
+      "mode": "stream",
+      "attempt": 1,
+      "tokens_in": 344,
+      "tokens_out": 42,
+      "status": "ok",
+      "purpose": "lecturer"
+    },
+    {
+      "ts": "2026-12-25T08:29:10.404+00:00",
+      "level": "INFO",
+      "event": "model_call",
+      "session_id": null,
+      "operation_id": null,
+      "trace_id": null,
+      "node": "lecturer",
+      "duration_ms": 1827.05,
+      "first_token_ms": 278.63,
+      "model": "deepseek-flash",
+      "mode": "stream",
+      "attempt": 1,
+      "tokens_in": 351,
+      "tokens_out": 213,
+      "status": "ok",
+      "purpose": "lecturer"
+    }
+  ]
+}

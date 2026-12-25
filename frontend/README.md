@@ -37,3 +37,22 @@ Vite 将 /api 转发至 127.0.0.1:8000。保持浏览器地址与 SITE_ORIGIN �
 - `npm run lint` 运行静态检查。
 - `npm run build` 检查类型并构建至 dist。
 - `npm test` 使用已安装的 Microsoft Edge 和独立的 5193 端口运行模拟课堂测试。设置环境变量 CAPTURE=1 可在 test-results 中保留走查截图。
+
+## Day 5 隔离联调
+
+在本机 PostgreSQL 已可连接、v2 向量索引已就绪且 data/day4.env 已配置演示库和两个测试账号密码时，可用下面的路径独立启动前后端。仅用于本地测试，准备脚本直接创建业务表和 LangGraph 检查点，不验证 Alembic 迁移。不会复用进行中的课堂。
+
+从仓库根目录打开单独的 PowerShell 终端。准备步骤不计费，最后一条命令使用真实模型，运行前确认本次调用授权。请使用空闲端口。
+
+```powershell
+$schema = uv run --locked python scripts/prepare_live_schema.py
+if ($LASTEXITCODE -ne 0 -or $schema -notmatch '^aw_day52_[a-f0-9]{12}$') { throw '隔离环境初始化失败' }
+$env:ASKWISE_LIVE_SCHEMA = $schema
+$env:ASKWISE_API_PORT = '8052'
+$env:ASKWISE_WEB_PORT = '5252'
+$env:ASKWISE_LIVE_TEST = '1'
+Set-Location frontend
+npm.cmd run test:live
+```
+
+Playwright 自动启动并关闭本次 Vite 和后端。保留生成的 schema 名可在失败后续接同一演示课堂。数据留在本机供核查，脚本不会自动删除 schema。不要将测试环境变量用于日常开发。

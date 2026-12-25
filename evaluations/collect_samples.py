@@ -155,7 +155,7 @@ async def main():
     mode.add_argument("--report", action="store_true")
     p.add_argument("--limit", type=int, choices=range(1, 9), default=1)
     p.add_argument("--version", choices=["v1", "v2"], default="v1")
-    p.add_argument("--batch", choices=["day4-7"], help="独立保存复采结果")
+    p.add_argument("--batch", choices=["day4-7", "day5-2"], help="独立保存复采结果")
     args = p.parse_args()
     version = args.version
     folder = HERE / args.batch if args.batch else HERE

@@ -1,26 +1,31 @@
 lectures:
 - kp_id: kp1
+  expected_output: "梨，苹果"
   text: items 是我们给列表取的变量名。等号把右侧的列表赋给它。方括号配合逗号创建列表，读取时方括号里的数字表示位置。下标从 0 开始，items[1] 取梨，items[0] 取苹果。
   sources: &id001
   - title: 列表的创建与索引
     quote: 列表索引从 0 开始，所以 items[1] 取出第二个元素梨。
 - kp_id: kp2
+  expected_output: "['苹果', '梨', '桃']"
   text: items.append("桃") 中的点表示调用这份列表的方法，括号里是要追加的水果。append 在末尾追加，苹果和梨的位置不变。要把桃放到第二位，可以用 insert(1, "桃")。
-  sources: &id002
+  sources:
   - title: 列表的修改
-    quote: 要把桃插到第二个位置，用 items.insert(1, "桃")，原来的梨会向后移动一位。
+    quote: append 在末尾追加，苹果和梨的位置不变。
 - kp_id: kp3
+  expected_output: "小雨"
   text: students 是我们为字典取的变量名，可以改成 classmates，赋值和读取时要一起改。等号把右侧字典赋给这个名字。花括号 {}创建字典，冒号 :连接键和值。students["002"] 先找到这份字典，再用方括号按字符串键查到小雨，print
     输出姓名。整数 2 与 "002" 是不同的键。
   sources: &id003
   - title: 字典的创建与取值
     quote: 在学生字典中，键 "002" 对应的值是「小雨」。
 - kp_id: kp4
+  expected_output: "3，接着是 小宇 3，最后是 2"
   text: 给新键 "003" 赋值会增加记录，len 统计键的个数。再给已有键 "002" 赋值只会更新姓名。del 删除键及对应姓名。记录数依次是 3、3、2。
-  sources: &id004
+  sources:
   - title: 字典的修改
-    quote: 给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。
+    quote: 给新键 "003" 赋值会增加记录，len 统计键的个数。
 - kp_id: kp5
+  expected_output: "小林，小雨"
   text: queue 是按到场顺序保存学号的列表，students 是按学号查姓名的字典。读 students[queue[1]] 时，先取第二个到场者的学号 "001"，再查出姓名小林。已知学号时可以直接查字典。
   sources: &id005
   - title: 列表与字典的选择
@@ -57,7 +62,9 @@ questions:
   answer: C
   explanation: 第二个位置的下标是 1。插入会保留梨并将它后移，直接赋值则会替换梨。
   source_ref: 1
-  sources: *id002
+  sources:
+  - title: 列表的修改
+    quote: 要把桃插到第二个位置，用 items.insert(1, "桃")，原来的梨会向后移动一位。
 - kp_id: kp3
   type: single_choice
   stem: '已知 students = {"001": "小林", "002": "小雨"}，哪个表达式能取到小雨的姓名？'
@@ -85,7 +92,9 @@ questions:
   answer: F
   explanation: 学号 "002" 已存在，赋值只更新姓名，记录数不变。
   source_ref: 1
-  sources: *id004
+  sources:
+  - title: 字典的修改
+    quote: 给已有键赋值只会更新它对应的值，同一个键在字典中只出现一次。
 - kp_id: kp5
   type: true_false
   stem: 队伍顺序经常变化。若要根据学号直接查询姓名，适合用学号作键、姓名作值的字典。

@@ -37,6 +37,11 @@ def test_citation_groups():
     ]
 
 
+def test_wrapped_citation_keeps_statement():
+    line = "空列表没有首项。【来源 [1]】"
+    assert list(statements(line)) == [(0, line, [1])]
+
+
 def test_duplicates_missing_and_preset():
     r = dict(
         session_id="a",
@@ -124,7 +129,7 @@ def test_teaching_archive(tmp_path):
     assert path.read_text(encoding="utf8").count("待评") == 100
 
 
-@pytest.mark.parametrize("folder", [EVAL, EVAL / "day4-7"])
+@pytest.mark.parametrize("folder", [EVAL, EVAL / "day4-7", EVAL / "day5-2"])
 def test_review_complete(folder):
     import re
 
