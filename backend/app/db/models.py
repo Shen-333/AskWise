@@ -185,6 +185,7 @@ class ClassroomMessage(CreatedMixin, Base):
     __table_args__ = (
         UniqueConstraint("session_id", "seq", name="uq_message_session_seq"),
         UniqueConstraint("session_id", "message_key", name="uq_message_session_key"),
+        CheckConstraint("audio_status IN ('none','pending','ready','failed')", name="audio_status"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -195,6 +196,7 @@ class ClassroomMessage(CreatedMixin, Base):
     content: Mapped[str]
     origin: Mapped[str]
 
+    audio_status: Mapped[str] = mapped_column(server_default="none")
     practice: Mapped[list[dict] | None] = mapped_column(JSONB(none_as_null=True))
 
     # 重放助教节点时同步恢复已提交回答对应的摘要更新。

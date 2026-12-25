@@ -47,7 +47,7 @@
 │   │   ├── classroom/            # LangGraph：state、graph、nodes、prompts、schemas、runner
 │   │   ├── rag/                  # ingest、splitter、retriever
 │   │   ├── llm/                  # 模型客户端封装
-│   │   └── tts/                  # 语音合成（P1）
+│   │   └── tts.py                # 语音合成（P1）
 │   └── tests/
 ├── frontend/                     # React + Vite
 ├── scripts/
@@ -442,8 +442,8 @@ v2 正常卷按已讲数取 3、4、5、5、5 题，其中判断题依次为 1�
 | `PUT /api/sessions/{id}/draft` | 保存未提交的作答 | 204 | `stage_not_allowed` |
 | `POST /api/sessions/{id}/end` | 结束课堂 | 204 | `stage_not_allowed` |
 | `GET /api/chunks/{chunk_id}` | 引用的原文 | 资料名称、位置、正文 | `forbidden` |
-| `POST /api/messages/{id}/audio` | 生成语音（P1） | 202 | |
-| `GET /api/messages/{id}/audio` | 获取语音文件（P1） | 音频文件 | `not_ready` |
+| `POST /api/sessions/{id}/lectures/{message_id}/audio` | 按需生成或复用 | 200 | `forbidden`、`audio_failed` |
+| `GET /api/sessions/{id}/lectures/{message_id}/audio` | 读取 MP3 | 200 / 206 | `forbidden`、`audio_missing` |
 
 ### 9.1 课堂完整状态
 
@@ -558,7 +558,7 @@ writer({"event": "msg_delta", "message_id": "...", "text": "…"})
 | `CHAT_MODEL` | 默认 `deepseek-flash` |
 | `EMBEDDING_MODEL` | 默认 `qwen3.7-text-embedding-flash` |
 | `TTS_MODEL` | 默认 `qwen-audio-3.0-tts-flash` |
-| `TTS_VOICE` | 音色 ID，从百炼音色列表中选择与模型匹配的系统音色 |
+| `TTS_VOICE` | 默认 `longanfengyue`（龙安风悦），留空使用默认值 |
 | `SITE_ORIGIN` | 站点地址，用于写接口的同源校验 |
 | `SESSION_TTL_HOURS` | 登录状态有效期，默认 24 |
 | `DATA_DIR` | 数据目录，默认 `data`，存放向量索引和音频 |
@@ -630,12 +630,12 @@ writer({"event": "msg_delta", "message_id": "...", "text": "…"})
 
 在核心验收通过后接入。
 
-1. 讲师消息生成后，页面对每个讲段调用语音生成接口。
-2. 后端去掉代码块，只取正文，调用百炼的非实时语音合成接口，模型为 `qwen-audio-3.0-tts-flash`，格式为 `mp3`。
-3. 请求参数包括 `model` 和 `input`，`input` 中包含 `text`、`voice`、`format`。接口地址由业务空间 ID 拼接，鉴权使用 `Bearer` 加密钥。具体地址和音色列表以百炼的接口文档为准。
-4. 合成成功后把音频文件保存到 `data/audio/`，`classroom_messages` 新增 `audio_status` 字段，取值为 `none`、`pending`、`ready`、`failed`。
-5. 语音失败不影响文字，`audio_status` 记为 `failed`，页面显示重试按钮。
-6. 语音按字符计费，字符用量写入日志。
+1. 点击播放才 POST，准备好后 GET。两者都校验登录、课堂归属和讲师消息，不接收待朗读文本。POST 另校验 Origin。
+2. 后端从数据库取讲义，去掉思考题、代码块和引用编号，保留行内变量及下标，调用百炼的非实时语音合成接口，模型为 `qwen-audio-3.0-tts-flash`，格式为 `mp3`。
+3. 请求参数包括 `model` 和 `input`，`input` 中包含 `text`、`voice`、`format`。接口地址由业务空间 ID 拼接，鉴权使用 `Bearer` 加密钥。按[百炼 HTTP 接口](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-http-api)请求北京业务空间。下载仅接受北京 OSS 主机，强制 HTTPS、禁重定向且不转发密钥。
+4. 单 worker 按消息合并并发请求。按消息 ID、正文、模型与音色缓存，原子写入 `DATA_DIR/audio/`。迁移 f453b34a0d03 为 `classroom_messages` 新增 `audio_status` 字段，取值为 `none`、`pending`、`ready`、`failed`。
+5. 合成与下载限时 45 秒，失败记为 failed。播放失败仅提示重试，保留服务端缓存。正文和课堂进度独立。
+6. tts 事件记录输入长度、返回的计费字符数、耗时和状态，失败仅保留错误类型及固定文案。禁止记录正文、密钥和签名链接。
 
 ## 18. 与开发计划的对应
 
@@ -677,4 +677,4 @@ writer({"event": "msg_delta", "message_id": "...", "text": "…"})
 | 草稿作答 | 新增草稿接口 | PRD 没有写这个接口，它是 AC-06「已选答案保留」的实现方式 |
 | 结束课堂 | 走普通接口，不经过状态图 | 结束后状态图不再被调用 |
 | 生成中断时的表现 | 页面断开后，后端继续生成到下一个中断点 | PRD 中「继续生成」按钮只在操作失败时出现 |
-| 语音参数 | 音色和接口地址以百炼文档为准 | 接入语音时需要查一次音色列表 |
+| 语音参数 | 音色和接口地址以百炼文档为准 | 见[系统音色](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list) |

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { LectureAudio } from "./LectureAudio";
 import { Practice } from "./Practice";
 import { LessonText } from "./LessonText";
 import { display, breakdown } from "./review";
@@ -110,6 +111,7 @@ function Source({
   );
 }
 export default function Classroom({ id, name }: { id: string; name: string }) {
+  const currentAudio = useRef<HTMLAudioElement | null>(null);
   const [room, setRoom] = useState<Room>();
   const [practicing, setPracticing] = useState(false);
   const [busy, lock] = useState<Action>();
@@ -452,7 +454,14 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                     {heading(m.kp_id)}
                   </h2>
                 )}
-                <Speaker role={m.role} />
+                {m.role === "lecturer" && !demo ? (
+                  <div className="lecture-tools">
+                    <Speaker role={m.role} />
+                    <LectureAudio session={id} message={m} currentRef={currentAudio} />
+                  </div>
+                ) : (
+                  <Speaker role={m.role} />
+                )}
                 {m.role === "lecturer" && m.origin === "preset" && (
                   <p role="note">以下内容来自预置讲义。</p>
                 )}

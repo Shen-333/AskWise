@@ -21,6 +21,7 @@ export type PracticeRequest = {
 };
 export type Turn = PracticeRequest & { feedback: string };
 export type Message = {
+  audio_status?: "none" | "pending" | "ready" | "failed";
   thought?: string | null;
   practice?: Turn[];
   id: string;

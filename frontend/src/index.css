@@ -876,3 +876,33 @@ aside {
 .question {
   scroll-margin-top: 12px;
 }
+
+.lecture-tools,
+.lecture-audio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.lecture-audio {
+  margin-left: auto;
+  justify-content: flex-end;
+  font-size: 14px;
+  color: var(--g);
+}
+.lecture-audio button,
+.lecture-audio select {
+  padding: 6px 10px;
+  min-height: 38px;
+}
+.lecture-audio button {
+  background: var(--mint);
+  border-color: transparent;
+}
+.lecture-audio button:hover:not(:disabled) {
+  border-color: var(--g);
+}
+.lecture-audio [role="status"] { color: #9c3826; }
+@media (max-width: 820px) {
+  .lecture-audio button, .lecture-audio select { min-height: 44px; }
+}

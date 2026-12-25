@@ -18,10 +18,12 @@ from app.core.errors import ApiError
 
 _context = ContextVar("classroom_log", default={})
 _EVENTS = {
+    "tts",
     "model_call", "retrieval", "fallback", "summary_failed", "db_write",
     "operation_accepted", "operation_start", "operation_end", "stage_change", "idempotent_hit",
 }
 _FIELDS = (
+    "characters", "input_length", "message_id",
     "session_id",
     "operation_id",
     "trace_id",
@@ -96,6 +98,7 @@ def event_data(record: logging.LogRecord) -> dict:
         # 只使用程序固定文案，不采集异常消息、请求体或数据库参数。
         data["error_message"] = {
             "model_call": "模型调用未完成",
+            "tts": "讲段朗读未完成",
             "retrieval": "检索未完成",
             "db_write": "数据库写入失败",
             "operation_end": "操作未完成",

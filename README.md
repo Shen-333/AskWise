@@ -115,7 +115,11 @@ CREATE DATABASE askwise_test ENCODING 'UTF8' TEMPLATE template0;
 | `DASHSCOPE_API_KEY`、`DASHSCOPE_WORKSPACE_ID` | 填百炼密钥；使用特定业务空间时填写对应 ID |
 | `EMBEDDING_MODEL`、`DATA_DIR` | 验收使用 `qwen3.7-text-embedding-flash`，向量维度 1024。默认目录 `data` 相对仓库根目录解析 |
 
-语音尚未启用。密钥只放在后端配置，勿写进 `VITE_` 变量或提交到 Git。终端已有的同名环境变量会覆盖文件配置，切换环境时请核对。首次部署无需 `data/day4.env`。
+**按需朗读**　在真实课堂的讲师消息旁点击「播放讲解」。后端需要北京地域的 `DASHSCOPE_WORKSPACE_ID` 和有相应权限的 `DASHSCOPE_API_KEY`。模型 `TTS_MODEL=qwen-audio-3.0-tts-flash`，`TTS_VOICE` 留空默认使用 `longanfengyue`。只发送清洗后的讲师正文，跳过代码块和思考题。打开课堂、阅读文字及模拟模式均不请求语音。
+
+首次合成按[百炼价格](https://help.aliyun.com/zh/model-studio/qwen-audio-3-0-tts-flash)计费，北京地域验收时每万计费字符 1 元，以实际账单为准。MP3 缓存在 `DATA_DIR/audio/`。缓存丢失或模型、音色、正文变化后再次点击会重新合成。合成或播放失败可重试，正文照常显示。旧版升级请在 backend 目录对原业务库执行 `uv run --locked python -m alembic upgrade head` 并重启后端，无需重新入库。
+
+密钥只放在后端配置，勿写进 `VITE_` 变量或提交到 Git。终端已有的同名环境变量会覆盖文件配置，切换环境时请核对。首次部署无需 `data/day4.env`。
 
 ### 3. 初始化业务表、检查点和账号
 
@@ -132,7 +136,7 @@ if ($LASTEXITCODE) { throw '检查点初始化失败' }
 uv run --locked python scripts/seed_users.py
 ```
 
-1. Alembic 负责业务表。当前版本应显示 `f452b34a0d02 (head)`。
+1. Alembic 负责业务表。当前版本应显示 `f453b34a0d03 (head)`。
 2. `--init-db` 单独创建 LangGraph 检查点，看到「检查点表已创建或已存在」即可。这个命令不会开课。
 3. 在**交互式终端**依次为 `student1`、`student2` 设置密码。输入时不会显示字符。首次应新增 2 个账号，重复运行保留原密码。`STUDENT1_PASSWORD` 是联调脚本的配置项名，登录页要输入自己刚设置的密码。
 
@@ -210,7 +214,7 @@ uv run --locked python -m pytest -q -rs
 
 ### 前端
 
-已安装前端依赖后，在仓库根目录执行。浏览器测试使用 Edge 和空闲的 5193 端口。
+已安装前端依赖后，在仓库根目录执行。浏览器测试使用 Edge 和空闲的 5193、5194 端口。
 
 ```powershell
 Set-Location frontend
@@ -229,11 +233,11 @@ npm.cmd test
 
 [验收报告](evaluations/acceptance-report.md) · [逐项验收记录](evaluations/acceptance.md)
 
-截至 2026-12-25，已启用的 16 项中有 15 项通过。AC-11 已[从空目录完成同机隔离复现](evaluations/reproduction.md)，另机验证待做。语音未启用。以下各行样本不同。
+截至 2026-12-25，已启用的 17 项中有 16 项通过。AC-11 已[从空目录完成同机隔离复现](evaluations/reproduction.md)，另机验证待做。语音 AC-12 已通过。以下各行样本不同。
 
 | 评估 | 结果 | 样本与解释 |
 | --- | --- | --- |
-| 回归测试 | 后端 275 项、Edge 模拟 15 项通过 | 后端零跳过。另做真实浏览器联调 |
+| 回归测试 | 后端 285 项、Edge 16 项通过 | 后端零跳过。另做真实浏览器联调 |
 | 5.8.1 独立十轮复测 | 流程完成 10/10，全模型无降级 10/10 | [复测记录](evaluations/closed-loop-retest.json)。平均 7.551 秒，出题首次成功 7/10，另 3 次范围校验失败后重试成功 |
 | 5.8 十轮基线 | 流程完成 10/10，全模型无降级 1/10 | [逐轮记录](evaluations/closed-loop.json)。固定两讲和一次追问，平均 8.215 秒，九轮因出题校验失败使用预置卷 |
 | 连续追问 | 两轮均 5/5 | [五讲复测](evaluations/followups-b4b235e5071c472bb7ca03639ad47f93.json)，另测范围外问题 |

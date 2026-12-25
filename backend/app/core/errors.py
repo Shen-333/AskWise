@@ -3,6 +3,8 @@
 from fastapi.responses import JSONResponse
 
 ERRORS = {
+    "audio_failed": (503, "语音生成失败，请重试"),
+    "audio_missing": (404, "音频尚未就绪，请重试"),
     "practice_failed": (503, "讲师暂时无法反馈，请稍后重试"),
     "stage_not_allowed": (409, "当前阶段不允许此操作"),
     "operation_in_progress": (409, "课堂正在处理中，请稍后再试"),

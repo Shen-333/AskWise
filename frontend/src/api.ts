@@ -49,6 +49,12 @@ async function request<T>(
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
+export async function prepareAudio(session: string, message: string) {
+  const path = "sessions/" + session + "/lectures/" + message + "/audio";
+  await request(path, "POST", undefined, 50000);
+  return "/api/" + path;
+}
+
 const detail = (id: string) => request<Room>("sessions/" + id);
 const current = async (courseId: string) => {
   const ref = await request<{ session_id: string } | null>(

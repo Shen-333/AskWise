@@ -777,3 +777,66 @@ def test_running_operation_wins_timestamp_tie(students, pg_room):
     detail = client.get(ROOMS + str(sid)).json()
     assert detail["session"]["display_stage"] == "判分中"
     assert detail["operation"]["id"] == str(UUID(int=1))
+
+
+def test_lecture_audio(students, pg_room, tmp_path, monkeypatch, caplog):
+    from app import tts
+    from app.config import settings
+    from app.core.logging import event_data
+
+    caplog.set_level("INFO", logger="app")
+    monkeypatch.setattr(settings, "data_dir", str(tmp_path))
+    calls = []
+
+    async def synth(text, settings, metrics):
+        calls.append(text)
+        if len(calls) == 1:
+            raise TimeoutError("SECRET")
+        metrics["characters"] = 4
+        await asyncio.sleep(0.25)
+        return b"ID3" + bytes(200)
+
+    monkeypatch.setattr(tts, "synthesize", synth)
+    other, c, _, base = students
+    sid = c.post(base).json()["session_id"]
+    wait_op(pg_room, sid)
+    path = ROOMS + sid
+    before = c.get(path).json()
+    msg = before["messages"][0]
+    assert msg["audio_status"] == "none"
+    mid = msg["id"]
+    url = f"{path}/lectures/{mid}/audio"
+    error(other.post(url), 403, "forbidden")
+    error(c.post(url.replace(mid, str(uuid4()))), 403, "forbidden")
+    error(c.get(url), 404, "audio_missing")
+    assert not calls
+    error(c.post(url, json={"text": "NEVER_SEND"}), 503, "audio_failed")
+    failed = c.get(path).json()
+    assert failed["messages"][0] == dict(msg, audio_status="failed")
+    assert failed["progress"] == before["progress"]
+    with ThreadPoolExecutor(2) as pool:
+        requests = [pool.submit(c.post, url) for _ in range(2)]
+        for _ in range(40):
+            if c.get(path).json()["messages"][0]["audio_status"] == "pending":
+                break
+            time.sleep(0.01)
+        else:
+            pytest.fail("pending not visible")
+        assert all(r.result().json()["audio_status"] == "ready" for r in requests)
+    assert c.get(path).json()["messages"][0] == dict(msg, audio_status="ready")
+    error(other.get(url), 403, "forbidden")
+    assert c.get(url, headers={"Range": "bytes=0-2"}).content == b"ID3"
+    assert c.post(url).status_code == 200
+    assert calls == ["讲解", "讲解"]
+    audio = [event_data(r) for r in caplog.records if getattr(r, "event", "") == "tts"]
+    assert [e["status"] for e in audio] == ["error", "ok"]
+    assert audio[-1]["characters"] == 4
+    assert "SECRET" not in str(audio)
+    next((tmp_path / "audio").glob("*.mp3")).unlink()
+    error(c.get(url), 404, "audio_missing")
+    assert c.post(url).status_code == 200 and len(calls) == 3
+    with Session(pg_room.engine) as db, db.begin():
+        row = db.get(ClassroomMessage, UUID(mid))
+        row.role = "assistant"
+    error(c.post(url), 403, "forbidden")
+    error(c.get(url), 403, "forbidden")

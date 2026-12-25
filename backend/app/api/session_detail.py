@@ -65,6 +65,7 @@ class Message(BaseModel):
     segment: int | None
     kp_id: str | None
     citations: list[Citation]
+    audio_status: Literal["none", "pending", "ready", "failed"]
     thought: str | None = None
     practice: list[PracticeTurn] = Field(default_factory=list)
 
@@ -190,6 +191,7 @@ def _history(db, room, topics):
                 origin=row.origin,
                 content=content,
                 thought=thought,
+                audio_status=row.audio_status,
                 practice=row.practice or [],
                 segment=segment,
                 kp_id=codes.get(segment),
