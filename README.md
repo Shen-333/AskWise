@@ -175,6 +175,14 @@ npm.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort
 
 ## 运行测试
 
+### 持续集成
+
+每次推送和拉取请求都会触发 [AskWise CI](.github/workflows/ci.yml)。可在 [GitHub Actions](https://github.com/Shen-333/AskWise/actions/workflows/ci.yml) 查看各次运行。无需配置云服务密钥。
+
+- 后端在 Ubuntu 上启动临时 PostgreSQL 17，健康检查通过后迁移测试库并运行 pytest。只提供模型占位值，不读取开发机的配置或数据。
+- 前端用 Node 24 执行锁定安装、lint、live 构建和 Chromium 模拟课堂。构建不启动真实课堂，不运行付费验收。
+- 两个任务均检查 JUnit 报告。没有测试、出现跳过或失败时，CI 会报错。报告保留在运行器临时目录，不上传。
+
 ### 后端
 
 先完成上面的依赖安装、双库创建和 `.env` 配置。下面的测试不需要正式入库或调用付费模型。Alembic 默认读取 `DATABASE_URL`，因此先在独立 Python 进程里把迁移目标切到测试库，退出后开发库配置不变。

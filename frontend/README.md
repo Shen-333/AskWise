@@ -36,7 +36,7 @@ Vite 将 /api 转发至 127.0.0.1:8000。保持浏览器地址与 SITE_ORIGIN �
 - `npm run test:live` 使用单独的 Playwright 配置。保持 5174 真实前端运行并留出 8000，测试自行启动和重启后端，使用 data/day4.env 中的开发库和 student1、student2 演示账号。请先确保 student1 没有需要保留的进行中课堂，测试会继续并结束演示课。明确允许真实调用后在 frontend 终端设置 `$env:ASKWISE_LIVE_TEST='1'`。截图在 test-results/live，先保留证据再运行默认离线测试。
 - `npm run lint` 运行静态检查。
 - `npm run build` 检查类型并构建至 dist。
-- `npm test` 使用已安装的 Microsoft Edge 和独立的 5193 端口运行模拟课堂测试。设置环境变量 CAPTURE=1 可在 test-results 中保留走查截图。
+- `npm test` 默认使用已安装的 Microsoft Edge 和独立的 5193 端口运行模拟课堂测试。设置 `CI=true` 后改用 Playwright Chromium，首次运行前执行 `npx playwright install chromium`。设置环境变量 CAPTURE=1 可在 test-results 中保留走查截图。
 
 ## Day 5 隔离联调
 
