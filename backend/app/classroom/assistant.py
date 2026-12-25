@@ -26,6 +26,7 @@ async def _update_memory(summarizer, state, text, points):
             type(exc).__name__,
             extra={
                 "event": "summary_failed",
+                "fallback_to": "previous_summary",
                 "node": "answer",
                 "session_id": state["session_id"],
                 "error_code": type(exc).__name__,
@@ -98,17 +99,19 @@ async def generate_answer(assistant, summarizer, resources, state):
                 reason = "missing_citation"
 
     if reason:
+        insufficient = reason in {"no_hits", "no_evidence", "missing_citation"}
         logger.warning(
             "answer_fallback %s",
             reason,
             extra={
                 "event": "fallback",
+                "fallback_to": "insufficient" if insufficient else "error_notice",
                 "node": "answer",
                 "session_id": state["session_id"],
                 "error_code": reason,
             },
         )
-        if reason in {"no_hits", "no_evidence", "missing_citation"}:
+        if insufficient:
             origin = "insufficient"
             _, refs = resources.preset(kp)
             text = f"依据不足，当前课程资料无法回答这个问题。可以回看《{title}》[1]。"

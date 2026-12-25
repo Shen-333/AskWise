@@ -247,6 +247,8 @@ def assemble(engine, sid, owner, state):
             select(ClassroomOperation)
             .where(ClassroomOperation.session_id == sid)
             .order_by(
+                # 同一时间戳下随机 UUID 不能代表受理顺序。正在执行的动作优先。
+                (ClassroomOperation.status == "running").desc(),
                 ClassroomOperation.created_at.desc(), ClassroomOperation.id.desc()
             )
             .limit(1)

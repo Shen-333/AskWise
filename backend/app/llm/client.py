@@ -9,6 +9,8 @@ from time import perf_counter
 from langchain_core.messages import AIMessage, AIMessageChunk, SystemMessage
 from pydantic import BaseModel, ValidationError
 
+from app.core.logging import note_attempt
+
 logger = logging.getLogger(__name__)
 TIMEOUT = 30
 
@@ -99,6 +101,7 @@ class ModelClient:
 
     @contextmanager
     def _attempt(self, attempt, mode):
+        note_attempt(self.role, attempt)
         start = perf_counter()
         record = dict(
             event="model_call",
@@ -127,6 +130,7 @@ class ModelClient:
             pending = sent
             try:
                 with self._attempt(attempt, "stream") as record:
+                    started = perf_counter()
                     deadline = asyncio.get_running_loop().time() + TIMEOUT
                     stream = self.model.astream(messages, max_tokens=self.max_tokens)
                     while True:
@@ -144,6 +148,7 @@ class ModelClient:
                                 raise StreamMismatch("重试内容与已输出文本不一致")
                             pending, text = pending[n:], text[n:]
                         if text:
+                            record.setdefault("first_token_ms", round((perf_counter() - started) * 1000, 2))
                             sent += text
                             yield AIMessageChunk(content=text)
                     if pending or not sent.strip():

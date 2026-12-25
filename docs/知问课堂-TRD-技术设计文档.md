@@ -575,7 +575,17 @@ writer({"event": "msg_delta", "message_id": "...", "text": "…"})
 | `tool`、`hit_count`、`max_score` | 检索工具的调用情况 |
 | `error_code`、`error_message` | 失败原因 |
 
-必须记录的事件：操作开始与结束、每次模型调用、每次检索、每次写数据库、每次降级。
+服务启动时向 data/logs/events.jsonl 追加 UTF-8 JSON，每行一个事件。只输出白名单字段，error_message 使用固定文案。原始问题、材料、答案、SQL、连接参数、Cookie 和异常原文均不写入。
+
+| 事件 | 记录口径 |
+| --- | --- |
+| operation_accepted、operation_start、operation_end | 后台受理、实际执行、终态。重复请求命中 idempotent_hit，沿用原操作 ID。重启时为残留 running 补记 server_restart，耗时未知。 |
+| stage_change | from_stage 与 to_stage 记录持久阶段变化。同阶段追问、续讲使用 action 区分。 |
+| db_write | 业务 Session 按 DML 记录表、动作、影响行数和语句耗时，提交后确认，回滚标记失败。检查点按保存器调用记录，批量写入只记一次。 |
+| model_call、retrieval | 每次尝试独立记用量和耗时。流式 first_token_ms 从该次调用开始计到首个非空文本块。 |
+| fallback、summary_failed | role、error_code、fallback_to 和 retry_count 区分模型降级、检索不足与沿用旧摘要。 |
+
+课堂操作按 session_id、operation_id 关联。随堂练习、草稿、返回和结束按请求分配服务端跟踪 ID。认证、启动批处理可无课堂 ID。操作用时与浏览器可见用时分别统计，见[4.6 验收记录](每日开发阶段手册/day04/任务4.6-补全日志.md)。
 
 ## 15. 测试方案
 

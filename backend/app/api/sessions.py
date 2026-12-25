@@ -22,6 +22,7 @@ from app.classroom.runner import (
     read_snapshot,
     return_to_lesson,
 )
+from app.core.logging import classroom_action, emit, stage_change
 from app.core.errors import ApiError
 from app.db.models import (
     ClassroomMessage,
@@ -66,6 +67,7 @@ async def detail(request: Request, room: OwnedSession, db: Database) -> SessionD
 
 
 @router.post("/{id}/lectures/{message_id}/practice")
+@classroom_action("practice")
 async def practice_turn(
     request: Request, message_id: UUID, room: OwnedSession, db: Database,
     body: practice.PracticeRequest,
@@ -93,6 +95,7 @@ async def practice_turn(
             if turn["request_id"] == str(body.request_id):
                 if turn["mode"] != body.mode or turn["text"] != body.text:
                     raise ApiError("invalid_request")
+                emit("idempotent_hit")
                 return turns
         try:
             feedback = await practice.respond(content, body)
@@ -113,6 +116,7 @@ class Draft(BaseModel):
 
 
 @router.put("/{id}/draft", status_code=204)
+@classroom_action("draft")
 async def save_draft(request: Request, room: OwnedSession, db: Database, body: Draft):
     target = Room(room.id, room.course_id, room.version_id)
     db.close()
@@ -169,6 +173,7 @@ def _end(engine, sid, owner, quiz_id):
 
 
 @router.post("/{id}/end", status_code=204)
+@classroom_action("end")
 async def end(request: Request, room: OwnedSession, db: Database):
     target = Room(room.id, room.course_id, room.version_id)
     owner = room.user_id
@@ -187,6 +192,7 @@ async def end(request: Request, room: OwnedSession, db: Database):
         if not quiz_id:
             raise ApiError("stage_not_allowed")
         await to_thread(_end, ops.engine, target.id, owner, quiz_id)
+        stage_change(state["stage"], "ENDED")
 
 
 @router.get("/{id}/quizzes/{quiz_id}")
@@ -195,6 +201,7 @@ def history(quiz_id: UUID, room: OwnedSession, db: Database) -> Review:
 
 
 @router.post("/{id}/quizzes/{quiz_id}/return", status_code=204)
+@classroom_action("return")
 async def resume(request: Request, quiz_id: UUID, room: OwnedSession, db: Database):
     target = Room(room.id, room.course_id, room.version_id)
     owner = room.user_id
@@ -216,6 +223,7 @@ async def resume(request: Request, quiz_id: UUID, room: OwnedSession, db: Databa
             if not quiz:
                 raise ApiError("stage_not_allowed")
             if quiz.returned_at:
+                emit("idempotent_hit")
                 return
             async with ops.factory(ops.engine, target) as (graph, _):
                 try:
@@ -223,6 +231,7 @@ async def resume(request: Request, quiz_id: UUID, room: OwnedSession, db: Databa
                 except ActionRejectedError as exc:
                     raise ApiError("stage_not_allowed") from exc
             quiz.returned_at = datetime.now(UTC)
+        stage_change("REVIEW", "AWAITING_ACTION")
 
 
 class Chunk(BaseModel):

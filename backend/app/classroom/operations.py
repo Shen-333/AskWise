@@ -21,6 +21,9 @@ from app.classroom.lecture import LectureResources
 from app.classroom.prompts.assistant import Summary
 from app.classroom.schemas import QuizOutput
 from app.core.errors import ApiError
+from app.core.logging import (
+    checkpoint_write, emit, operation, operation_context, stage_change,
+)
 from app.db.models import ClassroomOperation as Operation
 from app.db.models import ClassroomSession, CourseVersion, Quiz, Submission
 from app.db.repository import ClassroomRepository
@@ -59,10 +62,22 @@ def real_graph(engine, room, saver):
     return graph, len(codes)
 
 
+class LoggedSaver(AsyncPostgresSaver):
+    """以保存器调用为单位，覆盖检查点和节点中间写入。"""
+
+    async def aput(self, *args, **kwargs):
+        with checkpoint_write("checkpoints"):
+            return await super().aput(*args, **kwargs)
+
+    async def aput_writes(self, *args, **kwargs):
+        with checkpoint_write("checkpoint_writes"):
+            return await super().aput_writes(*args, **kwargs)
+
+
 @asynccontextmanager
 async def open_graph(engine, room):
     url = engine.url.set(drivername="postgresql").render_as_string(hide_password=False)
-    async with AsyncPostgresSaver.from_conn_string(url) as saver:
+    async with LoggedSaver.from_conn_string(url) as saver:
         yield await asyncio.to_thread(real_graph, engine, room, saver)
 
 
@@ -146,7 +161,7 @@ class Operations:
             raise ApiError("operation_in_progress")
 
     def _insert(self, room, request_id, action, oid):
-        with Session(self.engine) as db:
+        with operation_context(room.id, oid, action), Session(self.engine) as db:
             db.add(
                 Operation(
                     id=oid,
@@ -169,6 +184,8 @@ class Operations:
         async with self.lock(room.id):
             existing = await asyncio.to_thread(self._lookup, room, request_id)
             if existing:
+                with operation_context(room.id, existing, action):
+                    emit("idempotent_hit")
                 return existing
             async with self.factory(self.engine, room) as (graph, _):
                 snap = await runner.read_snapshot(graph, str(room.id))
@@ -184,11 +201,15 @@ class Operations:
                 self._insert, room, request_id, action, oid
             )
             if existing:
+                with operation_context(room.id, existing, action):
+                    emit("idempotent_hit")
                 return existing
             self.schedule(room, oid, action, payload, retry)
             return oid
 
     def schedule(self, room, oid, action, payload, retry=False):
+        with operation_context(room.id, oid, action):
+            emit("operation_accepted", status="running")
         channel = self.events.start(room.id, oid, action)
         task = asyncio.create_task(
             self._execute(room, oid, action, payload, retry, channel)
@@ -203,6 +224,10 @@ class Operations:
             )
 
     async def _execute(self, room, oid, action, payload, retry, channel):
+        with operation(room.id, oid, action) as result:
+            await self._run_operation(room, oid, action, payload, retry, channel, result)
+
+    async def _run_operation(self, room, oid, action, payload, retry, channel, result):
         callbacks = dict(on_event=channel.on_event, on_update=channel.on_update)
         stage = {"start": "NOT_STARTED", "submit": "QUIZZING"}.get(
             action, "AWAITING_ACTION"
@@ -228,17 +253,23 @@ class Operations:
                     )
                 else:
                     snap = await runner.apply_action(graph, sid, payload, **callbacks)
+                stage_change(stage, snap.values["stage"])
                 stage = snap.values["stage"]
                 if not snap.values.get("quiz_error"):
                     status = "completed"
+                else:
+                    result["error_code"] = "quiz_unavailable"
         except Exception as exc:
+            result["error_code"] = type(exc).__name__
             logger.error("课堂操作失败 op=%s error=%s", oid, type(exc).__name__)
         finally:
+            result["status"] = status
             # 与下次受理共用临界区，终态提交后才能关闭当前通道。
             async with self.lock(room.id):
                 try:
                     await asyncio.to_thread(self._finish, oid, status)
                 except Exception as exc:
+                    result.update(status="failed", error_code="terminal_write_failed")
                     self.events.abort(room.id)
                     logger.error(
                         "操作终态写入失败 op=%s error=%s", oid, type(exc).__name__
@@ -254,11 +285,12 @@ class Operations:
 
     def _interrupted(self):
         with Session(self.engine) as db, db.begin():
-            db.execute(
+            interrupted = db.execute(
                 update(Operation)
                 .where(Operation.status == "running")
                 .values(status="failed")
-            )
+                .returning(Operation.session_id, Operation.id, Operation.action)
+            ).all()
             rows = db.execute(
                 select(
                     ClassroomSession.id,
@@ -271,7 +303,11 @@ class Operations:
                 )
                 .distinct()
             )
-            return [Room(*row) for row in rows]
+            rooms = [Room(*row) for row in rows]
+        for sid, oid, action in interrupted:
+            with operation_context(sid, oid, action):
+                emit("operation_end", status="failed", error_code="server_restart")
+        return rooms
 
     def _matches(self, room, snap):
         state = snap.values
@@ -312,4 +348,6 @@ class Operations:
                 if not runner.pending_interrupts(snap) and await asyncio.to_thread(
                     self._matches, room, snap
                 ):
-                    await runner.resume_pending_save(graph, str(room.id))
+                    with operation(room.id, uuid4(), "recover"):
+                        saved = await runner.resume_pending_save(graph, str(room.id))
+                        stage_change(snap.values.get("stage"), saved.values["stage"])

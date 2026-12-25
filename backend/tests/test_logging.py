@@ -172,3 +172,98 @@ async def test_graph_trace(logfile, fake_cloud, case):
         assert ask[1]["max_score"] == pytest.approx(0.7)
         assert [r["purpose"] for r in ask[2:]] == ["assistant", "summary"]
         assert all(r["status"] == "ok" and r["duration_ms"] >= 0 for r in ask)
+
+
+def test_transaction_outcomes(logfile):
+    from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine
+    from sqlalchemy.exc import IntegrityError
+    from sqlalchemy.orm import Session
+    from app.core.logging import observe_writes, operation
+
+    engine = create_engine("sqlite://")
+    table = Table("messages", MetaData(), Column("id", Integer, primary_key=True),
+                  Column("body", String))
+    table.create(engine)
+    observe_writes(engine)
+    observe_writes(engine)
+    with operation("room", "op", "ask"), Session(engine) as db:
+        db.execute(table.insert().values(id=1, body="private"))
+        assert not any(r["event"] == "db_write" for r in read(logfile))
+        db.commit()
+        db.execute(table.insert().values(id=2, body="private"))
+        db.rollback()
+        with pytest.raises(IntegrityError):
+            db.execute(table.insert().values(id=1, body="private"))
+    rows = read(logfile)
+    writes = [r for r in rows if r["event"] == "db_write"]
+    assert len(writes) == 3
+    assert writes[0]["status"] == "ok"
+    assert writes[1]["error_code"] == "transaction_rollback"
+    assert writes[2]["error_code"] == "IntegrityError"
+    assert all(r["operation_id"] == "op" for r in rows)
+    assert "private" not in logfile.read_text(encoding="utf8")
+
+
+@pytest.mark.asyncio
+async def test_operation_retry_and_redaction(logfile):
+    from app.core.logging import operation
+
+    async def run(sid):
+        with pytest.raises(ValueError), operation(sid, sid + "-op", "ask"):
+            model = MockChatModel(responses=["private"], faults={1:"timeout", 2:"timeout"})
+            with pytest.raises(TimeoutError):
+                async for _ in ModelClient(model, "assistant", 100).astream([]):
+                    pass
+            logging.getLogger("app.test").warning("private", extra=dict(
+                event="fallback", node="answer", error_code="timeout",
+                fallback_to="error_notice", answers="private", cookie="private",
+            ))
+            raise ValueError("private")
+
+    await asyncio.gather(run("a"), run("b"))
+    for sid in ("a", "b"):
+        rows = [r for r in read(logfile) if r["session_id"] == sid]
+        assert [r["event"] for r in rows] == [
+            "operation_start", "model_call", "model_call", "fallback", "operation_end"
+        ]
+        assert rows[-2]["retry_count"] == 1
+        assert rows[-1]["status"] == "failed"
+        assert rows[-1]["error_code"] == "ValueError"
+        assert {r["operation_id"] for r in rows} == {sid + "-op"}
+    assert "private" not in logfile.read_text(encoding="utf8")
+
+
+def test_restart_records_one_failure(logfile, pg_room):
+    from uuid import UUID, uuid4
+    from sqlalchemy.orm import Session
+    from app.classroom.operations import Operations
+    from app.db.models import ClassroomOperation
+
+    oid = uuid4()
+    with Session(pg_room.engine) as db, db.begin():
+        db.add(ClassroomOperation(
+            id=oid, session_id=UUID(pg_room.sid), action="ask",
+            request_id="private", status="running",
+        ))
+    ops = Operations(pg_room.engine)
+    ops._interrupted()
+    ops._interrupted()
+    ends = [row for row in read(logfile) if row["event"] == "operation_end"]
+    assert len(ends) == 1
+    assert ends[0]["operation_id"] == str(oid)
+    assert ends[0]["status"] == "failed"
+    assert ends[0]["error_code"] == "server_restart"
+    assert "private" not in logfile.read_text(encoding="utf8")
+
+
+def test_checkpoint_failure(logfile):
+    from app.core.logging import checkpoint_write, operation
+
+    with pytest.raises(RuntimeError), operation("s", "o", "submit"):
+        with checkpoint_write("checkpoints"):
+            raise RuntimeError("private")
+    rows = read(logfile)
+    assert [r["event"] for r in rows] == ["operation_start", "db_write", "operation_end"]
+    assert rows[1]["error_code"] == "RuntimeError"
+    assert rows[-1]["status"] == "failed"
+    assert "private" not in logfile.read_text(encoding="utf8")

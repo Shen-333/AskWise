@@ -84,6 +84,7 @@ async def generate_exam(model, resources, state, repository=None):
             "quiz_fallback",
             extra=dict(
                 event="fallback",
+                fallback_to="preset_quiz",
                 node="examiner",
                 session_id=state["session_id"],
                 error_code=reason,

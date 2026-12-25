@@ -9,6 +9,7 @@ from sqlalchemy import Engine, create_engine
 
 from app.api import auth, courses, sessions
 from app.classroom.operations import Operations, open_graph
+from app.core.logging import configure_logging, observe_writes
 from app.core.errors import ApiError, error_response
 
 
@@ -22,6 +23,8 @@ def build_app(
     site_origin = site_origin.rstrip("/")
     if not site_origin.startswith(("http://", "https://")) or session_ttl_hours <= 0:
         raise ValueError("请检查 SITE_ORIGIN 和 SESSION_TTL_HOURS")
+    if engine is not None:
+        observe_writes(engine)
     operations = Operations(engine, graph_factory)
 
     @asynccontextmanager
@@ -69,6 +72,7 @@ def build_app(
 def create_app() -> FastAPI:
     from app.config import settings
 
+    configure_logging()
     return build_app(
         create_engine(settings.database_url, hide_parameters=True),
         settings.site_origin,

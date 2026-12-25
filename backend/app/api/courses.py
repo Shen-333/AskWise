@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.api.auth import CurrentUser, Database
 from app.classroom.operations import Room
+from app.core.logging import operation_context
 from app.core.errors import ApiError
 from app.db.models import (
     ClassroomOperation,
@@ -96,13 +97,17 @@ def _create_room(db, user_id, course_id):
     )
     if version_id is None:
         raise ApiError("course_not_found")
-    session_id = uuid4()
+    session_id, oid = uuid4(), uuid4()
+    with operation_context(session_id, oid, "start"):
+        return _insert_room(db, user_id, course_id, version_id, session_id, oid)
+
+
+def _insert_room(db, user_id, course_id, version_id, session_id, oid):
     db.add(
         ClassroomSession(
             id=session_id, user_id=user_id, course_id=course_id, version_id=version_id
         )
     )
-    oid = uuid4()
     try:
         db.flush()
         db.add(

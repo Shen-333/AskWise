@@ -126,6 +126,7 @@ async def generate_lecture(lecturer, resources, state, kp_id):
             location,
             extra={
                 "event": "fallback",
+                "fallback_to": "preset_lecture",
                 "error_code": reason,
                 "error_location": location,
                 "session_id": state["session_id"],

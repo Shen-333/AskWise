@@ -6,7 +6,6 @@
 
 from collections.abc import Callable
 from typing import Any
-from uuid import uuid4
 
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, Interrupt, StateSnapshot
@@ -15,7 +14,7 @@ from pydantic import ValidationError
 from app.classroom.grading import validate_answers
 from app.classroom.schemas import ActionPayload, SubmissionPayload
 from app.classroom.state import ClassroomState
-from app.core.logging import log_context
+from app.core.logging import current_trace, log_context
 
 # 节点更新回调，参数是节点名和本次更新的字段
 UpdateCallback = Callable[[str, dict], None]
@@ -117,7 +116,7 @@ async def _run(
     }.get(action)
     if graph_input is None:
         node = "resume_save"
-    with log_context(session_id=session_id, trace_id=uuid4().hex, node=node):
+    with log_context(session_id=session_id, trace_id=current_trace(), node=node):
         async for mode, chunk in graph.astream(
             graph_input, config, stream_mode=["updates", "custom"]
         ):

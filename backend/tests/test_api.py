@@ -736,3 +736,44 @@ def test_lecture_practice(students, pg_room, monkeypatch):
         wait_op(pg_room, sid, key)
     assert not c.get(path).json()["messages"][1]["practice"]
     error(c.post(url, json=hint), 409, "stage_not_allowed")
+
+
+def test_operation_logging(students, pg_room, caplog):
+    caplog.set_level("INFO", logger="app")
+    _, client, _, base = students
+    sid = client.post(base).json()["session_id"]
+    wait_op(pg_room, sid)
+    path = ROOMS + sid
+    body = dict(action="quiz", request_id="private")
+    oid = client.post(path + "/actions", json=body).json()["operation_id"]
+    wait_op(pg_room, sid, "private")
+    assert client.post(path + "/actions", json=body).json()["operation_id"] == oid
+    from app.core.logging import event_data
+    rows = [event_data(r) for r in caplog.records if getattr(r, "event", None)]
+    assert sum(r["event"] == "idempotent_hit" for r in rows) == 1
+    for event in ("operation_accepted", "operation_start", "operation_end"):
+        assert sum(r["event"] == event for r in rows) == 2
+    assert [r["to_stage"] for r in rows if r["event"] == "stage_change"] == [
+        "AWAITING_ACTION", "QUIZZING"
+    ]
+    assert {"classroom_operations", "classroom_messages", "questions", "quizzes"} <= {
+        r["table"] for r in rows if r["event"] == "db_write"
+    }
+    assert "private" not in json.dumps(rows)
+
+
+def test_running_operation_wins_timestamp_tie(students, pg_room):
+    client, *_ = students
+    sid = UUID(pg_room.sid)
+    from datetime import UTC, datetime
+
+    created = datetime.now(UTC)
+    with Session(pg_room.engine) as db, db.begin():
+        for i, status in [(1, "running"), (2, "completed")]:
+            db.add(ClassroomOperation(
+                id=UUID(int=i), session_id=sid, action="submit", status=status,
+                created_at=created, request_id=str(i),
+            ))
+    detail = client.get(ROOMS + str(sid)).json()
+    assert detail["session"]["display_stage"] == "判分中"
+    assert detail["operation"]["id"] == str(UUID(int=1))
