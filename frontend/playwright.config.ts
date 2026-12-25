@@ -3,7 +3,7 @@ export default defineConfig({
   testDir: "./tests",
   timeout: 45000,
   use: {
-    channel: "msedge",
+    channel: process.env.CI ? undefined : "msedge",
     baseURL: "http://127.0.0.1:5193",
     viewport: { width: 1280, height: 800 },
   },
