@@ -14,7 +14,15 @@ export type RefInfo = {
   chunk_id: string;
   heading_path: string;
 };
+export type PracticeRequest = {
+  request_id: string;
+  mode: "answer" | "hint" | "explain";
+  text: string;
+};
+export type Turn = PracticeRequest & { feedback: string };
 export type Message = {
+  thought?: string | null;
+  practice?: Turn[];
   id: string;
   role: Role;
   content: string;

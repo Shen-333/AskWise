@@ -685,3 +685,54 @@ def test_return_and_repeat(students, pg_room):
     assert c.post(path + "/end").status_code == 204
     assert c.get(url).json()["quiz"] == old["quiz"]
     error(c.post(url + "/return"), 409, "stage_not_allowed")
+
+
+def test_lecture_practice(students, pg_room, monkeypatch):
+    from app.classroom import practice
+
+    prompts = []
+
+    async def stream(self, prompt):
+        from langchain_core.messages import AIMessageChunk
+        assert self.role == "lecturer"
+        prompts.append(prompt)
+        if len(prompts) == 2:
+            raise RuntimeError("private upstream error")
+        yield AIMessageChunk(content="讲师反馈")
+
+    other, c, _, base = students
+    sid = c.post(base).json()["session_id"]
+    wait_op(pg_room, sid)
+    path = ROOMS + sid
+    before = c.get(path).json()
+    mid = before["messages"][0]["id"]
+    url = f"{path}/lectures/{mid}/practice"
+    monkeypatch.setattr(practice, "new_llm", lambda: None)
+    monkeypatch.setattr(practice.ModelClient, "astream", stream)
+    hint = dict(mode="hint", request_id=uuid4().hex)
+    error(other.post(url, json=hint), 403, "forbidden")
+    error(c.post(url.replace(mid, str(uuid4())), json=hint), 403, "forbidden")
+    for text in (" ", "a" * 1501):
+        assert c.post(url, json=dict(mode="answer", request_id=uuid4().hex, text=text)).status_code == 422
+    assert len(c.post(url, json=hint).json()) == 1
+    assert len(c.post(url, json=hint).json()) == 1
+    assert "不能透露" in prompts[0][0].content
+    attempt = dict(mode="answer", request_id=uuid4().hex, text="print(items[0])")
+    error(c.post(url, json=attempt), 503, "practice_failed")
+    assert len(c.post(url, json=attempt).json()) == 2
+    assert attempt["text"] in prompts[-1][1].content
+    assert "不能给出" in prompts[-1][0].content
+    for mode, text in (("answer", "第一项"), ("explain", "")):
+        result = c.post(url, json=dict(mode=mode, request_id=uuid4().hex, text=text))
+        assert result.status_code == 200
+    assert "参考答案并分步" in prompts[-1][0].content
+    after = c.get(path).json()
+    assert after["progress"] == before["progress"]
+    assert after["messages"][0]["practice"] == result.json()
+    assert len(result.json()) == 4 and not after["history"]
+    for action in ("continue", "quiz"):
+        key = uuid4().hex
+        assert c.post(path + "/actions", json=dict(action=action, request_id=key)).status_code == 202
+        wait_op(pg_room, sid, key)
+    assert not c.get(path).json()["messages"][1]["practice"]
+    error(c.post(url, json=hint), 409, "stage_not_allowed")

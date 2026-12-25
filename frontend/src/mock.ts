@@ -3,6 +3,7 @@ import type {
   Action,
   Answers,
   Message,
+  PracticeRequest,
   Question,
   Role,
   Room,
@@ -160,7 +161,58 @@ function fault(kind: string) {
   return true;
 }
 const running = new Set<string>();
+
+const hints = [
+  "对照列表左端，想想编号从几开始。",
+  "画出插入前的位置，看看原来第二位的水果会往哪边移。",
+  "先找出变量名出现的两处，再核对小林的学号和键的类型。",
+  "看看赋值用的学号是否已经在字典中。",
+  "哪份数据保留了先后顺序？",
+];
+const solutions = [
+  "下标从 0 开始，所以 items[0] 取到第一个水果苹果。",
+  "梨会移到第三位。新元素占据第二位，后续元素依次右移一位。",
+  examples[2][0],
+  examples[3][0],
+  examples[4][0],
+];
+function demoFeedback(i: number, body: PracticeRequest) {
+  if (body.mode === "explain") return solutions[i];
+  if (body.mode === "hint") return hints[i];
+  const matches = [
+    /^(?:苹果|第一个水果|print\(items\[0\]\))$/,
+    /^(?:第三位|第三个|索引2)$/,
+    /^classmates\s*=\s*\{[^}]*["']001["']\s*:\s*["']小林["'][^}]*\}\s*print\(classmates\[["']001["']\]\)$/,
+    /^(?:不会|不会增加|不变)$/,
+    /^(?:列表|queue|先查列表)$/,
+  ];
+  return matches[i].test(body.text.replace(/[。！]$/, ""))
+    ? "回答正确。可以继续下一讲，也可以查看讲解核对思路。"
+    : "再检查一下你的思路。" + hints[i];
+}
 export const mock = {
+  async practice(id: string, mid: string, body: PracticeRequest) {
+    await wait();
+    const room = read(id);
+    const m = room.messages.find((msg) => msg.id === mid);
+    if (
+      !m?.thought ||
+      room.quiz ||
+      running.has(id) ||
+      room.operation ||
+      room.session.status !== "active"
+    )
+      throw Error("当前阶段不允许此操作");
+    const turns = (m.practice ??= []);
+    if (!turns.some((t) => t.request_id === body.request_id)) {
+      turns.push({
+        ...body,
+        feedback: demoFeedback(Number(m.kp_id.slice(2)) - 1, body),
+      });
+      persist(room);
+    }
+    return turns;
+  },
   async courses() {
     return [
       {
@@ -308,6 +360,11 @@ export const mock = {
           seq: r.messages.length + 1,
           origin: "mock",
         };
+        if (role === "lecturer") {
+          const [lesson, thought] = content.split("\n\n**想一想**　");
+          msg.content = lesson;
+          msg.thought = thought ?? revisedLessons[n].split("**想一想**　")[1];
+        }
         r.messages.push(msg);
         send({ event: "msg_start", data: { message_id: mid, role } });
         for (let i = 0; i < content.length; i += 12) {

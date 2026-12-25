@@ -3,6 +3,7 @@
 from fastapi.responses import JSONResponse
 
 ERRORS = {
+    "practice_failed": (503, "讲师暂时无法反馈，请稍后重试"),
     "stage_not_allowed": (409, "当前阶段不允许此操作"),
     "operation_in_progress": (409, "课堂正在处理中，请稍后再试"),
     "course_not_found": (404, "课程不存在或尚未发布"),

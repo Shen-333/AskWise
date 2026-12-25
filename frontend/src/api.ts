@@ -1,4 +1,12 @@
-import type { Room, Course, Action, Answers, StreamEvent } from "./types";
+import type {
+  PracticeRequest,
+  Turn,
+  Room,
+  Course,
+  Action,
+  Answers,
+  StreamEvent,
+} from "./types";
 export const demo = import.meta.env.VITE_MODE !== "live";
 
 export class ApiError extends Error {
@@ -18,6 +26,7 @@ async function request<T>(
   path: string,
   method = "GET",
   body?: object,
+  timeout = 15000,
 ): Promise<T> {
   let res: Response;
   try {
@@ -25,7 +34,7 @@ async function request<T>(
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeout),
     });
   } catch {
     throw new ApiError("network", "课堂连接中断，请检查网络后重试");
@@ -74,6 +83,13 @@ const live = {
     }
   },
   detail,
+  practice: (id: string, mid: string, body: PracticeRequest) =>
+    request<Turn[]>(
+      "sessions/" + id + "/lectures/" + mid + "/practice",
+      "POST",
+      body,
+      75000,
+    ),
   chunk: (id: string, chunk: string) =>
     request<{ heading_path: string; content: string }>(
       "chunks/" + chunk + "?session_id=" + id,

@@ -332,3 +332,49 @@ test("原课堂多轮测验、草稿隔离和最后一讲返回", async ({ page:
   await click("结束课堂");
   await expect(p.getByText("返回课程入口")).toBeVisible();
 });
+
+test("随堂思考可跳过、重试、查看讲解并跨测验保留", async ({ page: p }) => {
+  p.on("dialog", (d) => d.accept());
+  await enter(p);
+  const first = p.locator("#lecture-kp1 .practice");
+  const answer = first.getByLabel("思考题回答");
+  const submit = first.getByText("提交回答");
+  await expect(submit).toBeDisabled();
+  await answer.fill("梨");
+  await first.getByText("给我提示").click();
+  await expect(first).toContainText("讲师提示");
+  await expect(answer).toHaveValue("梨");
+  await submit.click();
+  await expect(first).toContainText("再检查");
+  await answer.fill("print(items[0])");
+  await submit.click();
+  await expect(first).toContainText("回答正确");
+  await expect(first).not.toContainText("讲师讲解");
+  await p.reload();
+  await expect(first.locator(".practice-turn")).toHaveCount(3);
+  await button(p, "继续讲解").click();
+  await button(p, "继续讲解").click();
+  const third = p.locator("#lecture-kp3 .practice");
+  await expect(third).toContainText("classmates");
+  await expect(third.locator(".practice-turn")).toHaveCount(0);
+  await p.setViewportSize({ width: 375, height: 812 });
+  await third.getByText("提交回答").scrollIntoViewIfNeeded();
+  await snap(p, "practice-form");
+  await third.getByText("查看讲解").click();
+  await expect(third).toContainText('print(classmates["001"])');
+  await fits(p);
+  expect(
+    await third
+      .locator("pre")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBeTruthy();
+  await snap(p, "practice");
+  await button(p, "开始测验").click();
+  await expect(button(p, "交卷")).toBeEnabled();
+  await expect(answer).toHaveCount(0);
+  await button(p, "交卷").click();
+  await button(p, "返回课堂").click();
+  await expect(answer).toBeEnabled();
+  await expect(first.locator(".practice-turn")).toHaveCount(3);
+  await expect(third).toContainText("讲师讲解");
+});

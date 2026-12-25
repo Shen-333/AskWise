@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.courses import Topic
+from app.classroom.practice import PracticeTurn, split_lecture
 from app.classroom.quiz_validation import public_questions
 from app.core.errors import ApiError
 from app.db.models import (
@@ -64,6 +65,8 @@ class Message(BaseModel):
     segment: int | None
     kp_id: str | None
     citations: list[Citation]
+    thought: str | None = None
+    practice: list[PracticeTurn] = Field(default_factory=list)
 
 
 class Progress(BaseModel):
@@ -176,13 +179,18 @@ def _history(db, room, topics):
         kind, _, number = row.message_key.partition(":")
         if kind == "lecture" and number.isdecimal():
             segment = int(number)
+        content, thought = (
+            split_lecture(row.content) if kind == "lecture" else (row.content, None)
+        )
         messages.append(
             Message(
                 id=row.id,
                 seq=row.seq,
                 role=row.role,
                 origin=row.origin,
-                content=row.content,
+                content=content,
+                thought=thought,
+                practice=row.practice or [],
                 segment=segment,
                 kp_id=codes.get(segment),
                 citations=refs[row.id],

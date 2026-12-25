@@ -807,3 +807,54 @@ aside {
   min-height: 36px;
   padding: 6px 9px;
 }
+
+.practice {
+  margin-top: 24px;
+  padding-left: clamp(10px, 2vw, 18px);
+  border-left: 3px solid #8bcdb5;
+  overflow-wrap: anywhere;
+}
+.practice-title, .practice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.practice-title {
+  color: var(--g);
+  font-weight: 700;
+  font-size: 17px;
+}
+.practice-title small { margin-left: auto; }
+.practice textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 9px;
+  border: 1px solid #b2cec4;
+  color: inherit;
+  resize: vertical;
+  font: 15px/1.6 Consolas, monospace;
+}
+.practice textarea:focus-visible { outline: 2px solid var(--g); }
+.practice-turn {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.practice-turn > pre {
+  white-space: pre-wrap;
+  margin: 5px 0 12px;
+  background: var(--soft);
+  padding: 10px;
+}
+.practice-turn > b { color: var(--g); }
+.practice-buttons button { padding: 8px 10px; }
+@media (max-width: 480px) {
+  .practice .python pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .practice-buttons { gap: 5px; }
+  .practice-buttons button { padding: 9px 6px; font-size: 14px; }
+}

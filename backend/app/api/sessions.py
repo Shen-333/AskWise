@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import CurrentUser, Database, require_owned_session
 from app.api.session_detail import Review, SessionDetail, assemble, review
+from app.classroom import practice
 from app.classroom.operations import Room
 from app.classroom.runner import (
     ActionRejectedError,
@@ -62,6 +63,47 @@ async def detail(request: Request, room: OwnedSession, db: Database) -> SessionD
     async with ops.lock(target.id):
         snap = await _snapshot(ops, target)
         return await to_thread(assemble, ops.engine, target.id, owner, snap.values)
+
+
+@router.post("/{id}/lectures/{message_id}/practice")
+async def practice_turn(
+    request: Request, message_id: UUID, room: OwnedSession, db: Database,
+    body: practice.PracticeRequest,
+) -> list[practice.PracticeTurn]:
+    target = Room(room.id, room.course_id, room.version_id)
+    db.close()
+    ops = request.app.state.operations
+    # 单 worker 下与受理课堂动作共用锁，等待讲师时释放数据库连接。
+    async with ops.lock(target.id):
+        await to_thread(ops.require_idle, target)
+        snap = await _snapshot(ops, target)
+        if snap.values.get("stage") != "AWAITING_ACTION" or not pending_interrupts(snap):
+            raise ApiError("stage_not_allowed")
+        with Session(ops.engine) as tx:
+            row = tx.get(ClassroomMessage, message_id)
+            if (
+                not row
+                or row.session_id != target.id
+                or row.role != "lecturer"
+                or not row.message_key.startswith("lecture:")
+            ):
+                raise ApiError("forbidden")
+            content, turns = row.content, row.practice or []
+        for turn in turns:
+            if turn["request_id"] == str(body.request_id):
+                if turn["mode"] != body.mode or turn["text"] != body.text:
+                    raise ApiError("invalid_request")
+                return turns
+        try:
+            feedback = await practice.respond(content, body)
+            result = practice.PracticeTurn(**body.model_dump(), feedback=feedback)
+        except Exception as exc:
+            raise ApiError("practice_failed") from exc
+        with Session(ops.engine) as tx, tx.begin():
+            row = tx.get(ClassroomMessage, message_id, with_for_update=True)
+            turns = [*(row.practice or []), result.model_dump(mode="json")]
+            row.practice = turns
+        return turns
 
 
 class Draft(BaseModel):

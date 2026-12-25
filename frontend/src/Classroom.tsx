@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Practice } from "./Practice";
 import { LessonText } from "./LessonText";
 import { display, breakdown } from "./review";
 import Markdown from "react-markdown";
@@ -110,6 +111,7 @@ function Source({
 }
 export default function Classroom({ id, name }: { id: string; name: string }) {
   const [room, setRoom] = useState<Room>();
+  const [practicing, setPracticing] = useState(false);
   const [busy, lock] = useState<Action>();
   const [error, fail] = useState("");
   const [notice, notify] = useState("");
@@ -357,7 +359,11 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
   const total = progress.total_segments;
   const ended = session.status === "ended";
   const locked =
-    loadingRecord || !!busy || saving === "保存中…" || saving === "保存失败";
+    practicing ||
+    loadingRecord ||
+    !!busy ||
+    saving === "保存中…" ||
+    saving === "保存失败";
   const missed =
     quiz?.questions.filter((q) => !answers[q.id]?.trim()).length ?? 0;
   const wrong =
@@ -447,6 +453,26 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
                     <BookOpen />[{c.number}] {c.heading_path}
                   </button>
                 ))}
+                {m.thought && (
+                  <Practice
+                    id={id}
+                    message={m}
+                    readonly={ended || !!quiz || !!room.quiz}
+                    disabled={locked || recovering || !!error}
+                    onPending={setPracticing}
+                    onSave={(practice) =>
+                      setRoom(
+                        (current) =>
+                          current && {
+                            ...current,
+                            messages: current.messages.map((item) =>
+                              item.id === m.id ? { ...item, practice } : item,
+                            ),
+                          },
+                      )
+                    }
+                  />
+                )}
               </article>
             ))}
             {stream && !messages.some((m) => m.id === stream.id) && (
@@ -469,7 +495,9 @@ export default function Classroom({ id, name }: { id: string; name: string }) {
             ) : (
               notice && <p>{notice}</p>
             )}
-            {loadingRecord ? (
+            {practicing ? (
+              <b role="status">讲师正在回复…</b>
+            ) : loadingRecord ? (
               <b>正在读取测验记录…</b>
             ) : busy ? (
               <b>{stages[busy]}…</b>

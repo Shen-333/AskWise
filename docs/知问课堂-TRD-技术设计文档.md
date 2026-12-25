@@ -436,6 +436,7 @@ v2 正常卷按已讲数取 3、4、5、5、5 题，其中判断题依次为 1�
 | `GET /api/sessions/{id}` | 课堂完整状态 | 见 9.1 | `forbidden` |
 | `POST /api/sessions/{id}/actions` | 提交动作 | 202，操作 ID | `stage_not_allowed`、`operation_in_progress` |
 | `GET /api/sessions/{id}/events` | 事件流 | `text/event-stream` | `forbidden` |
+| `POST /api/sessions/{id}/lectures/{message_id}/practice` | 本人课堂随堂练习，返回该讲全部记录 | 200 | `stage_not_allowed`、`practice_failed` |
 | `PUT /api/sessions/{id}/draft` | 保存未提交的作答 | 204 | `stage_not_allowed` |
 | `POST /api/sessions/{id}/end` | 结束课堂 | 204 | `stage_not_allowed` |
 | `GET /api/chunks/{chunk_id}` | 引用的原文 | 资料名称、位置、正文 | `forbidden` |
@@ -477,6 +478,8 @@ v2 正常卷按已讲数取 3、4、5、5、5 题，其中判断题依次为 1�
 ### 9.3 保存草稿与结束课堂
 
 - 草稿接口只在 `QUIZZING` 阶段可用，把作答写入 `classroom_sessions.draft_answers`，用于刷新后恢复已选答案。判分以交卷请求里的作答为准。
+- 4.5.2 将讲义正文和末尾思考题分开展示，原文保持不变。仅在 AWAITING_ACTION 暂停点接受 answer、hint、explain，按讲义和 request_id 去重。服务端使用所属讲义生成讲师提示词，仅作答传 text，最多 1500 字符。代码仅按文本处理。
+- 迁移 f452b34a0d02 新增 classroom_messages.practice 可空 JSONB，存储已完成的请求与反馈。单 worker 在课堂锁内等待讲师，模型调用期间释放数据库连接。异常返回 503，原请求可重试。该接口不发送 SSE，不改变检查点、对话摘要或测验数据。
 - POST /api/sessions/{id}/quizzes/{quiz_id}/return 校验课堂归属、空闲状态及本人提交。通过 aupdate_state 沿 lecture 的出边恢复 await_action，不调用讲师，清除本轮判分字段，保留 returned_quiz_id。记录 returned_at 后释放当前卷位置。已返回的旧卷请求不影响新卷。
 - 详情 history 按交卷顺序提供分数与试卷 ID。GET /api/sessions/{id}/quizzes/{quiz_id} 只读取该课堂本人已交卷的题面和判分。当前卷与历史分离。草稿与交卷携带 quiz_id，第一轮兼容旧客户端，后续轮次强制核对。
 - 有成绩后可在 REVIEW 或返回后的等待动作阶段结束。不得在新卷答题中结束。写入 ended 和结束时间，不推进状态图。
